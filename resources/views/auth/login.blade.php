@@ -7,7 +7,7 @@
     <div class="w-full max-w-md bg-white rounded-xl shadow-lg p-8">
 
         <h1 class="text-3xl font-bold text-center mb-2">
-            Restaurant POS
+            Tres Puntos Café
         </h1>
 
         <p class="text-center text-gray-500 mb-8">

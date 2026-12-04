@@ -78,4 +78,10 @@ class OrderItem extends Model
             'order_item_id'
         );
     }
+
+    public function kitchenPrintJobs()
+    {
+        return $this->hasMany(OrderItemPrinterJob::class, 'order_item_id');
+    }
+
 }

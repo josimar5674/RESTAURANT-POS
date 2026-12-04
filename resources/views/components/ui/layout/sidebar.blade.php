@@ -13,7 +13,7 @@
         <div class="ml-4">
 
             <h1 class="font-bold text-lg">
-                Restaurant POS
+                Tres Puntos Café
             </h1>
 
             <p class="text-xs text-slate-400">
@@ -36,6 +36,16 @@
         Dashboard
     </a>
 
+    @can('reports.view')
+        <a href="{{ route('reports.billing') }}"
+           class="flex items-center px-6 py-3 transition
+           {{ request()->routeIs('reports.*')
+                ? 'bg-slate-800 text-white border-l-4 border-blue-500'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+            Reportes de facturación
+        </a>
+    @endcan
+
     {{-- Operación --}}
     <div class="px-6 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
         Operación
@@ -56,6 +66,16 @@
             : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
         Productos
     </a>
+
+    @can('clients.view')
+        <a href="{{ route('clients.index') }}"
+           class="flex items-center px-6 py-3 transition
+           {{ request()->routeIs('clients.*')
+                ? 'bg-slate-800 text-white border-l-4 border-blue-500'
+                : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+            Clientes
+        </a>
+    @endcan
 
     <a href="{{ route('product-categories.index') }}"
        class="flex items-center px-6 py-3 transition
@@ -80,7 +100,7 @@
             type="button"
             id="configuration-menu-button"
             aria-controls="configuration-menu"
-            aria-expanded="{{ request()->routeIs('taxes.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*') ? 'true' : 'false' }}"
+            aria-expanded="{{ request()->routeIs('taxes.*', 'discounts.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*', 'fiscal-configuration.*', 'trusted-devices.*', 'printers.*') ? 'true' : 'false' }}"
             class="w-full flex items-center justify-between px-2 py-3
                    text-xs font-semibold uppercase tracking-wider
                    text-slate-400 hover:text-white transition">
@@ -90,7 +110,7 @@
             <svg
                 id="configuration-menu-arrow"
                 class="w-4 h-4 transition-transform
-                {{ request()->routeIs('taxes.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*') ? 'rotate-180' : '' }}"
+                {{ request()->routeIs('taxes.*', 'discounts.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*', 'fiscal-configuration.*', 'trusted-devices.*', 'printers.*') ? 'rotate-180' : '' }}"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24">
@@ -107,7 +127,7 @@
 
         <div
             id="configuration-menu"
-            class="space-y-1 {{ request()->routeIs('taxes.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*') ? '' : 'hidden' }}">
+            class="space-y-1 {{ request()->routeIs('taxes.*', 'discounts.*', 'modifier-groups.*', 'users.*', 'roles.*', 'payment-methods.*', 'fiscal-configuration.*', 'trusted-devices.*', 'printers.*') ? '' : 'hidden' }}">
 
             <a href="{{ route('taxes.index') }}"
                class="block rounded-lg px-6 py-3 text-sm transition
@@ -116,6 +136,42 @@
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
                 Impuestos
             </a>
+
+            @role('Administrador')
+                <a href="{{ route('discounts.index') }}"
+                   class="block rounded-lg px-6 py-3 text-sm transition
+                   {{ request()->routeIs('discounts.*') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    Descuentos
+                </a>
+            @endrole
+
+            @can('fiscal_configuration.view')
+                <a href="{{ route('fiscal-configuration.edit') }}"
+                   class="block rounded-lg px-6 py-3 text-sm transition
+                   {{ request()->routeIs('fiscal-configuration.*')
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    Configuración fiscal
+                </a>
+            @endcan
+
+            @role('Administrador')
+                <a href="{{ route('printers.index') }}"
+                   class="block rounded-lg px-6 py-3 text-sm transition
+                   {{ request()->routeIs('printers.*')
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    Impresoras
+                </a>
+
+                <a href="{{ route('trusted-devices.index') }}"
+                   class="block rounded-lg px-6 py-3 text-sm transition
+                   {{ request()->routeIs('trusted-devices.*')
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
+                    Dispositivos de confianza
+                </a>
+            @endrole
 
            
 

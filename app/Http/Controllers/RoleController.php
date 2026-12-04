@@ -8,9 +8,12 @@ use Spatie\Permission\Models\Permission;
 
 class RoleController extends Controller
 {
+    private const PROTECTED_ROLE = 'Propietario';
+
     public function index()
     {
         $roles = Role::withCount('users')
+            ->where('name', '!=', self::PROTECTED_ROLE)
             ->orderBy('name')
             ->get();
 
@@ -24,6 +27,7 @@ class RoleController extends Controller
 
     public function store(Request $request)
     {
+        $this->rejectProtectedRoleName($request);
         $validated = $request->validate([
             'name' => [
                 'required',
@@ -45,12 +49,14 @@ class RoleController extends Controller
 
     public function show(Role $role)
     {
+        $this->protectRole($role);
         return redirect()->route('roles.edit', $role);
     }
 
 
 public function edit(Role $role)
 {
+    $this->protectRole($role);
     $permissions = Permission::orderBy('name')->get();
 
     $rolePermissions = $role->permissions
@@ -68,6 +74,8 @@ public function edit(Role $role)
 
  public function update(Request $request, Role $role)
 {
+    $this->protectRole($role);
+    $this->rejectProtectedRoleName($request);
     $validated = $request->validate([
         'name' => [
             'required',
@@ -98,6 +106,7 @@ public function edit(Role $role)
 
     public function destroy(Role $role)
     {
+        $this->protectRole($role);
         if ($role->users()->exists()) {
             return redirect()
                 ->route('roles.index')
@@ -109,5 +118,19 @@ public function edit(Role $role)
         return redirect()
             ->route('roles.index')
             ->with('success', 'Rol eliminado correctamente.');
+    }
+
+    private function protectRole(Role $role): void
+    {
+        abort_if($role->name === self::PROTECTED_ROLE, 403);
+    }
+
+    private function rejectProtectedRoleName(Request $request): void
+    {
+        if (mb_strtolower(trim((string) $request->input('name'))) === mb_strtolower(self::PROTECTED_ROLE)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'name' => 'El rol Propietario es protegido y se administra únicamente por Artisan.',
+            ]);
+        }
     }
 }

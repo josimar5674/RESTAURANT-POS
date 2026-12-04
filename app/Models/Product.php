@@ -11,6 +11,7 @@ class Product extends Model
         'uuid',
         'category_id',
         'tax_id',
+        'printer_id',
         'name',
         'description',
         'image',
@@ -61,5 +62,17 @@ class Product extends Model
     public function tax()
     {
         return $this->belongsTo(Tax::class);
+    }
+
+    public function printer()
+    {
+        return $this->belongsTo(Printer::class);
+    }
+
+    public function printers()
+    {
+        return $this->belongsToMany(Printer::class, 'product_printers')
+            ->withTimestamps()
+            ->orderBy('name');
     }
 }

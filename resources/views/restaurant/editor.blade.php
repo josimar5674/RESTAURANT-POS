@@ -47,36 +47,46 @@
 </div>
 
     </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center justify-end gap-2">
 
             <button id="tool-select"
-                class="w-10 h-10 border rounded-lg hover:bg-slate-100"
+                type="button"
+                class="flex min-w-24 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 title="Seleccionar">
-                🖱
+                <span aria-hidden="true">↖</span>
+                <span>Seleccionar</span>
+            </button>
+
+            <button id="tool-pan"
+                type="button"
+                class="flex min-w-24 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                title="Mover lienzo">
+                <span aria-hidden="true">✋</span>
+                <span>Mover plano</span>
             </button>
 
             <button id="tool-table-square"
-                class="w-10 h-10 border rounded-lg hover:bg-slate-100"
+                type="button"
+                class="flex min-w-24 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 title="Mesa cuadrada">
-                ▭
+                <span aria-hidden="true">□</span>
+                <span>Mesa cuadrada</span>
             </button>
 
             <button id="tool-table-round"
-                class="w-10 h-10 border rounded-lg hover:bg-slate-100"
+                type="button"
+                class="flex min-w-24 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 title="Mesa redonda">
-                ⭕
+                <span aria-hidden="true">◯</span>
+                <span>Mesa redonda</span>
             </button>
 
             <button id="tool-wall"
-                class="w-10 h-10 border rounded-lg hover:bg-slate-100"
+                type="button"
+                class="flex min-w-24 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 title="Muro">
-                🧱
-            </button>
-
-            <button id="tool-plant"
-                class="w-10 h-10 border rounded-lg hover:bg-slate-100"
-                title="Planta">
-                🪴
+                <span aria-hidden="true">▰</span>
+                <span>Muro</span>
             </button>
 
         </div>
@@ -86,7 +96,7 @@
     <div class="flex h-[750px]">
 
         {{-- Canvas --}}
-        <div class="flex-1 bg-slate-100">
+        <div class="flex-1 bg-white">
             <div id="konva-container" class="w-full h-full"></div>
         </div>
 

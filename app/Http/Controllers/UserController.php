@@ -9,16 +9,18 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    private const PROTECTED_ROLE = 'Propietario';
     /**
      * Display a listing of the resource.
      */
  public function index()
 {
     $users = User::with('roles')
+        ->whereDoesntHave('roles', fn ($query) => $query->where('name', self::PROTECTED_ROLE))
         ->orderBy('first_name')
         ->get();
 
-    $roles = Role::orderBy('name')->get();
+    $roles = Role::where('name', '!=', self::PROTECTED_ROLE)->orderBy('name')->get();
 
     return view('users.index', compact('users', 'roles'));
 }
@@ -36,6 +38,7 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        $this->rejectOwnerRoleAssignment($request);
         $data = $request->validate([
             'first_name' => [
                 'required',
@@ -144,6 +147,8 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        abort_if($user->hasRole(self::PROTECTED_ROLE), 403);
+        $this->rejectOwnerRoleAssignment($request);
         $data = $request->validate([
             'first_name' => [
                 'required',
@@ -240,5 +245,14 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         //
+    }
+
+    private function rejectOwnerRoleAssignment(Request $request): void
+    {
+        if (mb_strtolower(trim((string) $request->input('role'))) === mb_strtolower(self::PROTECTED_ROLE)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'role' => 'El rol Propietario solo se puede asignar manualmente por Artisan.',
+            ]);
+        }
     }
 }

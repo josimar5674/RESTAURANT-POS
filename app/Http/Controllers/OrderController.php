@@ -6,9 +6,41 @@ use App\Services\OrderService;
 use Illuminate\Http\Request;
 use App\Services\OrderItemService;
 use App\Models\Order;
+use App\Models\OrderItemPrinterJob;
+use App\Models\Printer;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    public function destroy(int $orderId)
+    {
+        return DB::transaction(function () use ($orderId) {
+            $order = Order::query()
+                ->lockForUpdate()
+                ->findOrFail($orderId);
+
+            if (!in_array($order->status, ['open', 'sent', 'received'], true)) {
+                throw ValidationException::withMessages([
+                    'order' => 'Solo se pueden eliminar órdenes activas.',
+                ]);
+            }
+
+            if ($order->checkoutAccounts()->exists() || $order->payments()->exists()) {
+                throw ValidationException::withMessages([
+                    'order' => 'No se puede eliminar una orden asociada a una cuenta o con pagos registrados.',
+                ]);
+            }
+
+            $order->delete();
+
+            return response()->json([
+                'message' => 'Orden eliminada correctamente.',
+                'order_id' => $orderId,
+            ]);
+        });
+    }
+
     public function store(Request $request, OrderService $orderService)
     {
         $data = $request->validate([
@@ -54,6 +86,15 @@ public function showActiveForTable(
     ]);
 }
 
+public function historyForTable(
+    int $tableId,
+    OrderService $orderService
+) {
+    return response()->json(
+        $orderService->getPaidOrderHistoryForTable($tableId)
+    );
+}
+
 public function show(
     int $orderId
 ) {
@@ -61,6 +102,9 @@ public function show(
         'table',
         'user',
         'items.modifiers',
+        'items.product.printer',
+        'items.product.printers',
+        'items.kitchenPrintJobs',
     ])->findOrFail($orderId);
 
     return response()->json([
@@ -181,43 +225,179 @@ public function deleteItem(
 }
 
 public function sendToKitchen(
-    int $orderId,
-    OrderService $orderService
+    int $orderId
 ) {
-    $order = Order::with('items')->findOrFail($orderId);
-
-    if ($order->status !== 'open') {
-        return response()->json([
-            'message' => 'La orden ya fue enviada a cocina.',
-        ], 422);
-    }
-
-    if ($order->items->isEmpty()) {
-        return response()->json([
-            'message' => 'No puedes enviar una orden sin productos a cocina.',
-        ], 422);
-    }
-
-    $sentAt = now();
-
-    foreach ($order->items as $item) {
-        $item->update([
-            'sent_to_kitchen_at' => $sentAt,
-            'received_at' => null,
-        ]);
-    }
-
-    $order->update([
-        'status' => 'sent',
-    ]);
-
-    return response()->json([
-        'message' => 'Orden enviada a cocina correctamente.',
-        'order' => $order->fresh([
+    $order = DB::transaction(function () use ($orderId) {
+        $order = Order::with([
             'table',
             'user',
             'items.modifiers',
-        ]),
+            'items.product.printer',
+            'items.product.printers',
+        ])->lockForUpdate()->findOrFail($orderId);
+
+        if (!in_array($order->status, ['open', 'sent', 'received'], true)) {
+            throw ValidationException::withMessages([
+                'order' => 'Esta orden ya no está activa para enviar a cocina.',
+            ]);
+        }
+
+        if ($order->items->isEmpty()) {
+            throw ValidationException::withMessages([
+                'order' => 'No puedes enviar una orden sin productos a cocina.',
+            ]);
+        }
+
+        $unassigned = $order->items->filter(
+            fn ($item) => !$item->product || $item->product->printers->isEmpty(),
+        );
+        if ($unassigned->isNotEmpty()) {
+            $names = $unassigned->pluck('product_name')->filter()->unique()->implode(', ');
+            throw ValidationException::withMessages([
+                'printers' => 'Asigna al menos una impresora de preparación en Laravel a: ' . $names . '.',
+            ]);
+        }
+
+        $sentAt = now();
+        foreach ($order->items as $item) {
+            if (!$item->sent_to_kitchen_at) {
+                $item->update([
+                    'sent_to_kitchen_at' => $sentAt,
+                    'received_at' => null,
+                ]);
+            }
+
+            foreach ($item->product->printers as $printer) {
+                $job = OrderItemPrinterJob::firstOrCreate(
+                    [
+                        'order_item_id' => $item->id,
+                        'printer_id' => $printer->id,
+                    ],
+                    [
+                        'printer_name' => $printer->name,
+                        'ip_address' => $printer->ip_address,
+                        'port' => $printer->port,
+                        'paper_width_mm' => $printer->paper_width_mm,
+                        'status' => 'pending',
+                    ],
+                );
+
+                if (!$job->wasRecentlyCreated && $job->status !== 'printed') {
+                    $job->update([
+                        'printer_name' => $printer->name,
+                        'ip_address' => $printer->ip_address,
+                        'port' => $printer->port,
+                        'paper_width_mm' => $printer->paper_width_mm,
+                    ]);
+                }
+            }
+        }
+
+        if ($order->status === 'open') {
+            $order->update(['status' => 'sent']);
+        }
+
+        return $order->fresh([
+            'table',
+            'user',
+            'items.modifiers',
+            'items.product.printer',
+            'items.product.printers',
+            'items.kitchenPrintJobs',
+        ]);
+    });
+
+    $itemsById = $order->items->keyBy('id');
+    $pendingJobs = OrderItemPrinterJob::query()
+        ->whereIn('order_item_id', $itemsById->keys())
+        ->where('status', '!=', 'printed')
+        ->orderBy('printer_name')
+        ->get();
+    $printersById = Printer::query()
+        ->whereIn('id', $pendingJobs->pluck('printer_id')->unique())
+        ->get()
+        ->keyBy('id');
+
+    $printerGroups = $pendingJobs
+        ->groupBy('printer_id')
+        ->map(function ($jobs, $printerId) use ($printersById, $itemsById) {
+            $first = $jobs->first();
+            $printer = $printersById->get($printerId);
+
+            if ($printer && $printer->active) {
+                $first->update([
+                    'printer_name' => $printer->name,
+                    'ip_address' => $printer->ip_address,
+                    'port' => $printer->port,
+                    'paper_width_mm' => $printer->paper_width_mm,
+                ]);
+            }
+
+            return [
+                'printer' => [
+                    'id' => (int) $printerId,
+                    'name' => $first->printer_name,
+                    'ip_address' => $first->ip_address,
+                    'port' => (int) $first->port,
+                    'paper_width_mm' => (int) $first->paper_width_mm,
+                    'active' => (bool) $printer?->active,
+                ],
+                'jobs' => $jobs->map(fn ($job) => [
+                    'id' => $job->id,
+                    'order_item_id' => $job->order_item_id,
+                    'item' => $itemsById->get($job->order_item_id)?->toArray(),
+                ])->values(),
+            ];
+        })
+        ->values();
+
+    return response()->json([
+        'message' => $printerGroups->isEmpty()
+            ? 'Todos los productos ya se imprimieron en sus impresoras.'
+            : 'Se prepararon las impresoras pendientes de la orden.',
+        'printers' => $printerGroups,
+        'order' => $order,
+    ]);
+}
+
+public function recordKitchenPrintResults(Request $request, int $orderId)
+{
+    $data = $request->validate([
+        'job_ids' => ['required', 'array', 'min:1'],
+        'job_ids.*' => ['required', 'integer', 'distinct'],
+        'printed' => ['required', 'boolean'],
+        'error' => ['nullable', 'string', 'max:2000'],
+    ]);
+
+    $jobs = OrderItemPrinterJob::query()
+        ->whereIn('id', $data['job_ids'])
+        ->whereHas('orderItem', fn ($query) => $query->where('order_id', $orderId))
+        ->get();
+
+    if ($jobs->count() !== count($data['job_ids'])) {
+        throw ValidationException::withMessages([
+            'job_ids' => 'Uno o más destinos de impresión no pertenecen a esta orden.',
+        ]);
+    }
+
+    $now = now();
+    foreach ($jobs as $job) {
+        if ($job->status === 'printed') {
+            continue;
+        }
+
+        $job->update([
+            'status' => $data['printed'] ? 'printed' : 'failed',
+            'attempts' => $job->attempts + 1,
+            'last_error' => $data['printed'] ? null : ($data['error'] ?? 'La impresora no confirmó la impresión.'),
+            'last_attempt_at' => $now,
+            'printed_at' => $data['printed'] ? $now : null,
+        ]);
+    }
+
+    return response()->json([
+        'message' => 'Se guardó el resultado de impresión.',
+        'jobs' => $jobs->fresh(),
     ]);
 }
 
@@ -282,15 +462,100 @@ public function createCheckoutAccount(
     int $tableId,
     \App\Services\TableCheckoutService $checkoutService
 ) {
+    $data = $request->validate([
+        'client_id' => ['sometimes', 'nullable', 'integer', 'exists:clients,id'],
+    ]);
+
     $account = $checkoutService->createAccount(
         tableId: $tableId,
-        userId: $request->user()?->id
+        userId: $request->user()?->id,
+        clientId: $data['client_id'] ?? null
     );
 
     return response()->json([
         'message' => 'Cuenta de cobro creada correctamente.',
         'account' => $account,
     ], 201);
+}
+
+public function getOpenCheckoutAccount(
+    int $tableId,
+    \App\Services\TableCheckoutService $checkoutService
+) {
+    return response()->json([
+        'account' => $checkoutService->getOpenAccountForTable($tableId),
+    ]);
+}
+
+public function clearEmptyCheckoutAccounts(
+    int $tableId,
+    \App\Services\TableCheckoutService $checkoutService
+) {
+    $clearedCount = $checkoutService->clearEmptyTableAccounts($tableId);
+
+    return response()->json([
+        'message' => 'Se liberaron las cuentas sin pagos registrados.',
+        'cleared_count' => $clearedCount,
+    ]);
+}
+
+public function createAccountFromSelectedItems(
+    \Illuminate\Http\Request $request,
+    int $tableId,
+    \App\Services\TableCheckoutService $checkoutService
+) {
+    $data = $request->validate([
+        'items' => ['required', 'array', 'min:1'],
+        'client_id' => ['sometimes', 'nullable', 'integer', 'exists:clients,id'],
+        'items.*.order_item_id' => [
+            'required',
+            'integer',
+            'distinct',
+            'exists:order_items,id',
+        ],
+        'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+    ]);
+
+    $account = $checkoutService->createAccountFromSelectedItems(
+        tableId: $tableId,
+        selections: $data['items'],
+        userId: $request->user()?->id,
+        clientId: $data['client_id'] ?? null
+    );
+
+    return response()->json([
+        'message' => 'Cuenta separada creada correctamente.',
+        'account' => $account,
+    ], 201);
+}
+
+public function updateCheckoutAccountClient(
+    \Illuminate\Http\Request $request,
+    int $accountId
+) {
+    $data = $request->validate([
+        'client_id' => ['present', 'nullable', 'integer', 'exists:clients,id'],
+    ]);
+
+    $account = \App\Models\CheckoutAccount::query()->findOrFail($accountId);
+    if ($account->status !== 'open') {
+        return response()->json([
+            'message' => 'No se puede cambiar el cliente de una cuenta cerrada.',
+        ], 422);
+    }
+
+    if ($account->payments()->exists() && (int) $account->client_id !== (int) ($data['client_id'] ?? 0)) {
+        return response()->json([
+            'message' => 'No se puede cambiar el cliente después de registrar pagos.',
+        ], 422);
+    }
+
+    $account->update(['client_id' => $data['client_id']]);
+
+    return response()->json([
+        'message' => 'Cliente de la cuenta actualizado.',
+        'account' => $account->load('client'),
+    ]);
 }
 
 public function showCheckoutAccount(

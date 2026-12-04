@@ -62,6 +62,7 @@ public function check(Request $request)
 {
     $data = $request->validate([
         'device_id' => ['required', 'uuid'],
+        'name' => ['nullable', 'string', 'max:100'],
     ]);
 
     $device = TrustedDevice::where('device_id', $data['device_id'])
@@ -77,6 +78,7 @@ public function check(Request $request)
 
     $device->update([
         'last_seen_at' => now(),
+        'name' => $data['name'] ?? $device->name,
     ]);
 
     return response()->json([

@@ -126,7 +126,8 @@
     $groupedPermissions = $permissions
         ->groupBy(function ($permission) {
             return explode('.', $permission->name)[0];
-        });
+        })
+        ->sortBy(fn ($modulePermissions, $module) => $module === 'pos' ? 0 : 1);
 
 
     /*
@@ -139,12 +140,16 @@
         'users' => 'Usuarios',
         'roles' => 'Roles',
         'products' => 'Productos',
+        'clients' => 'Clientes',
         'product_categories' => 'Categorías de productos',
         'modifier_groups' => 'Grupos de modificadores',
         'modifier_options' => 'Opciones de modificadores',
         'tables' => 'Mesas',
         'taxes' => 'Impuestos',
         'configuration' => 'Configuración',
+        'pos' => 'Permisos de la aplicación móvil (POS)',
+        'fiscal_configuration' => 'Configuración fiscal',
+        'reports' => 'Reportes',
     ];
 
 
@@ -159,6 +164,28 @@
         'create' => 'Crear',
         'edit' => 'Editar',
         'delete' => 'Eliminar',
+        'close' => 'Cerrar cuenta',
+        'pay' => 'Cobrar cuenta',
+        'send' => 'Enviar a cocina',
+        'receive' => 'Marcar recibido',
+        'orders.view' => 'Ver órdenes',
+        'orders.create' => 'Crear órdenes',
+        'orders.edit' => 'Editar órdenes',
+        'orders.delete' => 'Eliminar órdenes',
+        'orders.send' => 'Enviar a cocina',
+        'orders.receive' => 'Marcar recibido',
+        'tables.reassign_waiter' => 'Reasignar mesero de mesa',
+        'checkout.view' => 'Ver cuenta',
+        'checkout.close' => 'Cerrar cuenta',
+        'checkout.pay' => 'Cobrar cuenta',
+        'checkout.reopen_account' => 'Reabrir cuenta pagada',
+        'pre_account.discount' => 'Aplicar y modificar descuentos en precuenta y cobro',
+        'cash.view' => 'Ver caja y arqueos',
+        'cash.entry' => 'Registrar entrada de caja',
+        'cash.exit' => 'Registrar salida de caja',
+        'cash.close_x' => 'Arqueo X (cambio de turno)',
+        'cash.close_z' => 'Arqueo Z (cierre del día)',
+        'export' => 'Exportar a Excel',
     ];
 
 @endphp
@@ -184,6 +211,11 @@
             <h3 class="font-semibold text-slate-800">
                 {{ $moduleLabel }}
             </h3>
+            @if($module === 'pos')
+                <p class="text-sm text-slate-500 mt-1">
+                    Define qué puede consultar y ejecutar este rol desde la app móvil.
+                </p>
+            @endif
 
         </div>
 
@@ -196,10 +228,15 @@
                 @php
                     $parts = explode('.', $permission->name);
 
-                    $action = $parts[1] ?? $permission->name;
+                    $action = $module === 'pos'
+                        ? (($parts[1] ?? '') . '.' . ($parts[2] ?? ''))
+                        : ($parts[1] ?? $permission->name);
 
-                    $actionLabel = $actionLabels[$action]
-                        ?? ucfirst(str_replace('_', ' ', $action));
+                    $actionLabel = match (true) {
+                        $module === 'reports' && $action === 'view' => 'Ver reportes',
+                        $module === 'reports' && $action === 'export' => 'Exportar reportes a Excel',
+                        default => $actionLabels[$action] ?? ucfirst(str_replace('_', ' ', $action)),
+                    };
                 @endphp
 
 

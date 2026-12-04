@@ -11,6 +11,15 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function logout(Request $request)
+    {
+        $request->user()?->currentAccessToken()?->delete();
+
+        return response()->json([
+            'message' => 'Sesión cerrada correctamente.',
+        ]);
+    }
+
     public function loginWithPin(Request $request)
 {
     $data = $request->validate([
@@ -41,6 +50,8 @@ class AuthController extends Controller
 
     $device->update([
         'last_seen_at' => now(),
+        'last_user_id' => $user->id,
+        'last_user_logged_at' => now(),
     ]);
 
     $token = $user->createToken('pos-app')->plainTextToken;
@@ -55,6 +66,7 @@ class AuthController extends Controller
         'last_name' => $user->last_name,
         'email' => $user->email,
         'role' => $user->roles->first()?->name,
+        'permissions' => $user->getAllPermissions()->pluck('name')->values(),
     ],
 ]);
 }

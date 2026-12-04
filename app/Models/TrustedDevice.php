@@ -11,8 +11,10 @@ class TrustedDevice extends Model
         'device_id',
         'name',
         'registered_by',
+        'last_user_id',
         'active',
         'last_seen_at',
+        'last_user_logged_at',
     ];
 
     protected function casts(): array
@@ -20,11 +22,17 @@ class TrustedDevice extends Model
         return [
             'active' => 'boolean',
             'last_seen_at' => 'datetime',
+            'last_user_logged_at' => 'datetime',
         ];
     }
 
     public function registeredBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registered_by');
+    }
+
+    public function lastUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_user_id');
     }
 }

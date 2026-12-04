@@ -25,6 +25,8 @@ class ProductCatalogController extends Controller
                                     ->orderBy('sort_order');
                             },
                             'tax',
+                            'printer:id,name,ip_address,port,paper_width_mm,active',
+                            'printers:id,name,ip_address,port,paper_width_mm,active',
                             'modifierGroups' => function ($query) {
                                 $query
                                     ->where('active', true)
@@ -60,6 +62,8 @@ class ProductCatalogController extends Controller
                     ->orderBy('sort_order');
             },
             'tax',
+            'printer:id,name,ip_address,port,paper_width_mm,active',
+            'printers:id,name,ip_address,port,paper_width_mm,active',
             'modifierGroups' => function ($query) {
                 $query
                     ->where('active', true)

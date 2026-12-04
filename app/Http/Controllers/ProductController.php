@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
 use App\Models\ModifierGroup;
+use App\Models\Printer;
 use App\Models\Tax;
 
 class ProductController extends Controller
@@ -19,6 +20,8 @@ class ProductController extends Controller
     'variants',
      'modifierGroups',
      'tax',
+    'printer',
+     'printers',
 ])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -34,6 +37,10 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
+        $printers = Printer::where('active', true)
+            ->orderBy('name')
+            ->get();
+
         $modifierGroups = ModifierGroup::where('active', true)
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -43,8 +50,9 @@ class ProductController extends Controller
             'products',
             'categories',
             'modifierGroups',
-            'taxes'
-            ));
+            'taxes',
+            'printers',
+        ));
 
     }
 
@@ -60,9 +68,17 @@ class ProductController extends Controller
         ->orderBy('name')
         ->get();
 
+    $taxes = Tax::where('active', true)
+        ->orderBy('sort_order')
+        ->orderBy('name')
+        ->get();
+    $printers = Printer::where('active', true)
+        ->orderBy('name')
+        ->get();
+
     return view(
         'products.create',
-        compact('categories', 'modifierGroups')
+        compact('categories', 'modifierGroups', 'taxes', 'printers')
     );
 }
 
@@ -144,13 +160,19 @@ public function store(Request $request)
             'integer',
             'exists:taxes,id',
 ],
+        'printer_id' => ['nullable', 'integer', 'exists:printers,id'],
+        'printer_ids_present' => ['nullable', 'boolean'],
+        'printer_ids' => ['nullable', 'array'],
+        'printer_ids.*' => ['integer', 'distinct', 'exists:printers,id'],
     ]);
 
     DB::transaction(function () use ($request, $data) {
+        $printerIds = $this->printerIdsFromRequest($request, $data);
 
         $product = Product::create([
             'category_id' => $data['category_id'],
             'tax_id' => $data['tax_id'] ?? null,
+            'printer_id' => $printerIds[0] ?? null,
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'image' => $data['image'] ?? null,
@@ -184,6 +206,7 @@ public function store(Request $request)
         $product->modifierGroups()->sync(
             $data['modifier_groups'] ?? []
             );
+        $product->printers()->sync($printerIds);
     });
 
     return redirect()
@@ -203,14 +226,19 @@ public function store(Request $request)
         ->orderBy('name')
         ->get();
 
-    $product->load('modifierGroups');
+    $taxes = Tax::where('active', true)->orderBy('sort_order')->orderBy('name')->get();
+    $printers = Printer::where('active', true)->orderBy('name')->get();
+
+    $product->load('modifierGroups', 'printer', 'printers');
 
     return view(
         'products.edit',
         compact(
             'product',
             'categories',
-            'modifierGroups'
+            'modifierGroups',
+            'taxes',
+            'printers',
         )
     );
 }
@@ -299,13 +327,19 @@ public function store(Request $request)
             'integer',
             'exists:taxes,id',
         ],
+        'printer_id' => ['nullable', 'integer', 'exists:printers,id'],
+        'printer_ids_present' => ['nullable', 'boolean'],
+        'printer_ids' => ['nullable', 'array'],
+        'printer_ids.*' => ['integer', 'distinct', 'exists:printers,id'],
     ]);
 
     DB::transaction(function () use ($request, $data, $product) {
+        $printerIds = $this->printerIdsFromRequest($request, $data);
 
         $product->update([
             'category_id' => $data['category_id'],
             'tax_id' => $data['tax_id'] ?? null,
+            'printer_id' => $printerIds[0] ?? null,
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
             'image' => $data['image'] ?? null,
@@ -405,6 +439,7 @@ public function store(Request $request)
         $product->modifierGroups()->sync(
                 $data['modifier_groups'] ?? []
             );
+        $product->printers()->sync($printerIds);
     });
 
     return redirect()
@@ -419,5 +454,19 @@ public function store(Request $request)
         return redirect()
             ->route('products.index')
             ->with('success', 'Producto eliminado correctamente.');
+    }
+
+    private function printerIdsFromRequest(Request $request, array $data): array
+    {
+        if ($request->boolean('printer_ids_present') || $request->exists('printer_ids')) {
+            return collect($data['printer_ids'] ?? [])
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        // Keep compatibility with older product forms that posted one printer_id.
+        return empty($data['printer_id']) ? [] : [(int) $data['printer_id']];
     }
 }

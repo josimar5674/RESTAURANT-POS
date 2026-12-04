@@ -43,6 +43,12 @@ class RolesAndPermissionsSeeder extends Seeder
     'products.edit',
     'products.delete',
 
+    // Clientes (administración web y app POS)
+    'clients.view',
+    'clients.create',
+    'clients.edit',
+    'clients.delete',
+
     // Categorías de productos
     'product_categories.view',
     'product_categories.create',
@@ -72,6 +78,31 @@ class RolesAndPermissionsSeeder extends Seeder
     'tables.create',
     'tables.edit',
     'tables.delete',
+
+    // Configuración fiscal
+    'fiscal_configuration.view',
+    'fiscal_configuration.edit',
+
+    // Aplicación POS
+    'pos.orders.view',
+    'pos.orders.create',
+    'pos.orders.edit',
+    'pos.orders.delete',
+    'pos.orders.send',
+    'pos.orders.receive',
+    'pos.tables.reassign_waiter',
+    'pos.checkout.view',
+    'pos.checkout.close',
+    'pos.checkout.pay',
+    'pos.checkout.reopen_account',
+    'pos.pre_account.discount',
+    'pos.cash.view',
+    'pos.cash.entry',
+    'pos.cash.exit',
+    'pos.cash.close_x',
+    'pos.cash.close_z',
+    'reports.view',
+    'reports.export',
 ];
 
         foreach ($permissions as $permission) {
@@ -89,6 +120,11 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $adminRole = Role::firstOrCreate([
             'name' => 'Administrador',
+            'guard_name' => 'web',
+        ]);
+
+        $ownerRole = Role::firstOrCreate([
+            'name' => 'Propietario',
             'guard_name' => 'web',
         ]);
 
@@ -120,6 +156,9 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // El administrador tiene todos los permisos
         $adminRole->syncPermissions($permissions);
+        // Rol protegido creado por seeder; nunca se expone para su creación
+        // o asignación desde los formularios web.
+        $ownerRole->syncPermissions($permissions);
 
         /*
         |--------------------------------------------------------------------------

@@ -12,6 +12,12 @@ use App\Http\Controllers\ModifierOptionController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\PaymentMethodController;
+use App\Http\Controllers\FiscalConfigurationController;
+use App\Http\Controllers\TrustedDeviceController;
+use App\Http\Controllers\PrinterController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\BillingReportController;
+use App\Http\Controllers\DiscountController;
 
 
 /*
@@ -38,6 +44,48 @@ Route::middleware('guest')->group(function () {
 */
 
 Route::middleware('auth')->group(function () {
+
+    Route::get('/reports/billing', [BillingReportController::class, 'index'])
+        ->name('reports.billing')
+        ->middleware('permission:reports.view');
+
+    Route::get('/reports/billing/invoices/{invoice}', [BillingReportController::class, 'showInvoice'])
+        ->name('reports.billing.invoice')
+        ->middleware('permission:reports.view');
+
+    Route::get('/reports/billing/export', [BillingReportController::class, 'export'])
+        ->name('reports.billing.export')
+        ->middleware(['permission:reports.view', 'permission:reports.export']);
+
+    Route::resource('clients', ClientController::class)
+        ->except(['show'])
+        ->middlewareFor('index', 'permission:clients.view')
+        ->middlewareFor('create', 'permission:clients.create')
+        ->middlewareFor('store', 'permission:clients.create')
+        ->middlewareFor('edit', 'permission:clients.edit')
+        ->middlewareFor('update', 'permission:clients.edit')
+        ->middlewareFor('destroy', 'permission:clients.delete');
+
+    Route::resource('printers', PrinterController::class)
+        ->only(['index', 'store', 'update', 'destroy'])
+        ->middleware('role:Administrador');
+
+    Route::get('/discounts', [DiscountController::class, 'index'])->name('discounts.index')->middleware('role:Administrador');
+    Route::post('/discounts', [DiscountController::class, 'store'])->name('discounts.store')->middleware('role:Administrador');
+    Route::put('/discounts/{discount}', [DiscountController::class, 'update'])->name('discounts.update')->middleware('role:Administrador');
+    Route::delete('/discounts/{discount}', [DiscountController::class, 'destroy'])->name('discounts.destroy')->middleware('role:Administrador');
+
+    Route::resource('trusted-devices', TrustedDeviceController::class)
+        ->only(['index', 'destroy'])
+        ->middleware('role:Administrador');
+
+    Route::get('/fiscal-configuration', [FiscalConfigurationController::class, 'edit'])
+        ->name('fiscal-configuration.edit')
+        ->middleware('permission:fiscal_configuration.view');
+
+    Route::patch('/fiscal-configuration', [FiscalConfigurationController::class, 'update'])
+        ->name('fiscal-configuration.update')
+        ->middleware('permission:fiscal_configuration.edit');
 
     /*
     |--------------------------------------------------------------------------

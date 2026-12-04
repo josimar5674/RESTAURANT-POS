@@ -34,7 +34,7 @@ if (container) {
     stage.add(layer);
 
     // Fondo
-    layer.add(new Konva.Rect({
+    const canvasBackground = new Konva.Rect({
 
         x: 0,
         y: 0,
@@ -42,9 +42,25 @@ if (container) {
         width: stage.width(),
         height: stage.height(),
 
-        fill: '#F8FAFC'
+        fill: '#FFFFFF'
 
-    }));
+    });
+    layer.add(canvasBackground);
+
+    const resizeCanvas = () => {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        if (!width || !height) return;
+
+        stage.size({ width, height });
+        canvasBackground.size({ width, height });
+        layer.batchDraw();
+    };
+
+    const canvasResizeObserver = new ResizeObserver(resizeCanvas);
+    canvasResizeObserver.observe(container);
+    resizeCanvas();
 
     // ===========================
     // Mesas
@@ -54,6 +70,7 @@ if (container) {
     function registerTable(table) {
 
         tables.push(table);
+        table.group.draggable(editorMode !== 'pan');
 
         table.group.on('click', (e) => {
 
@@ -97,6 +114,7 @@ if (container) {
 function registerWall(wall) {
 
     tables.push(wall);
+    wall.group.draggable(editorMode !== 'pan');
 
     wall.group.on('click', (e) => {
 
@@ -132,6 +150,7 @@ function registerWall(wall) {
 
     const tables = [];
     const toolSelect = document.getElementById('tool-select');
+    const toolPan = document.getElementById('tool-pan');
     const toolSquare = document.getElementById('tool-table-square');
     const toolRound = document.getElementById('tool-table-round');
     const toolWall = document.getElementById('tool-wall');
@@ -140,36 +159,63 @@ function registerWall(wall) {
 
         editorMode = mode;
 
-        [toolSelect, toolSquare, toolRound].forEach(button => {
+        [toolSelect, toolPan, toolSquare, toolRound, toolWall].forEach(button => {
             button.classList.remove('bg-blue-600', 'text-white');
+            button.style.backgroundColor = '';
+            button.style.borderColor = '';
+            button.style.color = '';
         });
+
+        const movingCanvas = mode === 'pan';
+        stage.draggable(false);
+        layer.draggable(movingCanvas);
+        tables.forEach(object => object.group.draggable(!movingCanvas));
+        stage.container().style.cursor = movingCanvas ? 'grab' : 'default';
 
         switch (mode) {
             case 'select':
-                toolSelect.classList.add('bg-blue-600', 'text-white');
+                setActiveToolButton(toolSelect);
+                break;
+            case 'pan':
+                setActiveToolButton(toolPan);
                 break;
             case 'table-square':
-                toolSquare.classList.add('bg-blue-600', 'text-white');
+                setActiveToolButton(toolSquare);
                 break;
             case 'table-round':
-                toolRound.classList.add('bg-blue-600', 'text-white');
+                setActiveToolButton(toolRound);
                 break;
             case 'wall':
-
-                toolWall.classList.add('bg-blue-600', 'text-white');
-
+                setActiveToolButton(toolWall);
                 break;
         }
+    }
+
+    function setActiveToolButton(button) {
+        button.classList.add('bg-blue-600', 'text-white');
+        button.style.backgroundColor = '#2563eb';
+        button.style.borderColor = '#2563eb';
+        button.style.color = '#ffffff';
     }
 
     activateTool('select');
 
     toolSelect.addEventListener('click', () => activateTool('select'));
+    toolPan.addEventListener('click', () => activateTool('pan'));
     toolSquare.addEventListener('click', () => activateTool('table-square'));
     toolRound.addEventListener('click', () => activateTool('table-round'));
     toolWall.addEventListener('click', () => activateTool('wall'));
 
+    layer.on('dragstart', () => {
+        if (editorMode === 'pan') stage.container().style.cursor = 'grabbing';
+    });
+    layer.on('dragend', () => {
+        if (editorMode === 'pan') stage.container().style.cursor = 'grab';
+    });
+
     stage.on('click', async (e) => {
+
+        if (editorMode === 'pan') return;
 
         // Si estamos agregando una mesa...
         if (editorMode === 'table-square' || editorMode === 'table-round') {
@@ -479,6 +525,7 @@ await loadFloor(currentArea);
         tables.forEach(table => table.group.destroy());
 
         tables.length = 0;
+        layer.position({ x: 0, y: 0 });
 
         selectedObject = null;
 

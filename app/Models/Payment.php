@@ -11,6 +11,7 @@ class Payment extends Model
         'uuid',
         'order_id',
         'checkout_account_id',
+        'cash_register_session_id',
         'user_id',
         'method',
         'amount',
@@ -41,6 +42,11 @@ class Payment extends Model
     public function checkoutAccount()
     {
         return $this->belongsTo(CheckoutAccount::class);
+    }
+
+    public function cashRegisterSession()
+    {
+        return $this->belongsTo(CashRegisterSession::class, 'cash_register_session_id');
     }
 
     public function user()

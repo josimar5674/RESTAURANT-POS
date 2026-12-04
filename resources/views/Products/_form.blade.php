@@ -54,7 +54,6 @@
 
             </div>
 
-
             <div>
 
                 <label
@@ -159,6 +158,63 @@
                     </p>
                 @enderror
 
+            </div>
+
+            {{-- Impresoras de preparación --}}
+            <div>
+                @php
+                    $savedPrinterIds = $product?->printers?->pluck('id')->all() ?? [];
+                    if (empty($savedPrinterIds) && $product?->printer_id) {
+                        $savedPrinterIds = [(int) $product->printer_id];
+                    }
+                    $selectedPrinterIds = collect(old('printer_ids', $savedPrinterIds))
+                        ->map(fn ($id) => (int) $id)
+                        ->all();
+                    $inactiveAssignedPrinters = ($product?->printers ?? collect())
+                        ->where('active', false)
+                        ->reject(fn ($printer) => $printers->contains('id', $printer->id));
+                    $availableProductPrinters = $printers->concat($inactiveAssignedPrinters)->sortBy('name');
+                @endphp
+
+                <p class="mb-2 block text-sm font-medium text-slate-700">
+                    Impresoras de preparación
+                </p>
+                <input type="hidden" name="printer_ids_present" value="1">
+
+                @if($availableProductPrinters->isEmpty())
+                    <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+                        No hay impresoras configuradas. Agrégalas en Configuración de impresoras.
+                    </div>
+                @else
+                    <div class="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
+                        @foreach($availableProductPrinters as $printer)
+                            <label for="{{ $formKey }}-printer-{{ $printer->id }}"
+                                   class="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-slate-50">
+                                <input id="{{ $formKey }}-printer-{{ $printer->id }}"
+                                       type="checkbox" name="printer_ids[]" value="{{ $printer->id }}"
+                                       @checked(in_array((int) $printer->id, $selectedPrinterIds, true))
+                                       class="mt-0.5 rounded border-slate-300 text-orange-600 focus:ring-orange-500">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium text-slate-700">
+                                        {{ $printer->name }}{{ $printer->active ? '' : ' · inactiva' }}
+                                    </span>
+                                    <span class="block text-xs text-slate-500">{{ $printer->ip_address }}:{{ $printer->port }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+
+                <p class="mt-1.5 text-xs text-slate-500">
+                    Selecciona todas las impresoras que deban recibir este producto al enviar la orden a cocina.
+                </p>
+
+                @error('printer_ids')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
+                @error('printer_ids.*')
+                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                @enderror
             </div>
 
         </div>

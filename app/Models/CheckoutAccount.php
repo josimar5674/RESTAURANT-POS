@@ -11,12 +11,16 @@ class CheckoutAccount extends Model
         'uuid',
         'table_id',
         'user_id',
+        'client_id',
         'name',
         'status',
         'subtotal',
         'discount',
         'tax',
         'total',
+        'tip_type',
+        'tip_percent',
+        'tip_amount',
         'paid_at',
     ];
 
@@ -25,6 +29,8 @@ class CheckoutAccount extends Model
         'discount' => 'decimal:2',
         'tax' => 'decimal:2',
         'total' => 'decimal:2',
+        'tip_percent' => 'decimal:2',
+        'tip_amount' => 'decimal:2',
         'paid_at' => 'datetime',
     ];
 
@@ -50,9 +56,24 @@ class CheckoutAccount extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class);
+    }
+
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function discounts()
+    {
+        return $this->hasMany(CheckoutAccountDiscount::class);
     }
 
     public function orders()
