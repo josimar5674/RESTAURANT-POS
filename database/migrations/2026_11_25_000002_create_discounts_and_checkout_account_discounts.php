@@ -40,13 +40,63 @@ return new class extends Migration
             'discount_amount', 'tax_reduction', 'created_at', 'updated_at',
         ], function (Blueprint $table) {
             $table->id();
-            $table->foreignId('checkout_account_discount_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('order_item_id')->constrained()->restrictOnDelete();
+            $table->unsignedBigInteger('checkout_account_discount_id');
+            $table->unsignedBigInteger('order_item_id');
             $table->decimal('eligible_base', 12, 2);
             $table->decimal('discount_amount', 12, 2);
             $table->decimal('tax_reduction', 12, 2);
             $table->timestamps();
             $table->unique(['checkout_account_discount_id', 'order_item_id'], 'account_discount_item_unique');
+        });
+
+        $this->ensureForeignKey(
+            'checkout_account_discount_items',
+            'checkout_account_discount_id',
+            'cad_item_discount_fk',
+            'checkout_account_discounts',
+            'cascade',
+        );
+
+        $this->ensureForeignKey(
+            'checkout_account_discount_items',
+            'order_item_id',
+            'cad_item_order_fk',
+            'order_items',
+            'restrict',
+        );
+    }
+
+    private function ensureForeignKey(
+        string $tableName,
+        string $column,
+        string $constraintName,
+        string $referencedTable,
+        string $onDelete,
+    ): void {
+        $foreignKeys = Schema::getForeignKeys($tableName);
+        $alreadyExists = collect($foreignKeys)->contains(
+            fn (array $foreignKey) => in_array($column, $foreignKey['columns'] ?? [], true),
+        );
+
+        if ($alreadyExists) {
+            return;
+        }
+
+        Schema::table($tableName, function (Blueprint $table) use (
+            $column,
+            $constraintName,
+            $referencedTable,
+            $onDelete,
+        ): void {
+            $foreign = $table->foreign($column, $constraintName)
+                ->references('id')
+                ->on($referencedTable);
+
+            if ($onDelete === 'cascade') {
+                $foreign->cascadeOnDelete();
+            } else {
+                $foreign->restrictOnDelete();
+            }
         });
     }
 
