@@ -17,7 +17,7 @@ class ModifierOption extends Model
     ];
 
     protected $casts = [
-        'price_adjustment' => 'decimal:2',
+        'price_adjustment' => 'decimal:3',
         'sort_order' => 'integer',
         'active' => 'boolean',
     ];

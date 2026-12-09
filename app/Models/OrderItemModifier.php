@@ -20,7 +20,7 @@ class OrderItemModifier extends Model
 ];
 
     protected $casts = [
-        'price_adjustment' => 'decimal:2',
+        'price_adjustment' => 'decimal:3',
         'tax_rate' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'quantity' => 'decimal:2',

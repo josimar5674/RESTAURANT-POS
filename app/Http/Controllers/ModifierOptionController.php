@@ -28,7 +28,7 @@ class ModifierOptionController extends Controller
     ) {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'price_adjustment' => ['nullable', 'numeric'],
+            'price_adjustment' => ['nullable', 'numeric', 'decimal:0,3', 'min:0'],
             'sort_order' => ['nullable', 'integer', 'min:1'],
             'active' => ['nullable', 'boolean'],
         ]);
@@ -59,7 +59,7 @@ class ModifierOptionController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'price_adjustment' => ['nullable', 'numeric'],
+            'price_adjustment' => ['nullable', 'numeric', 'decimal:0,3', 'min:0'],
             'sort_order' => ['nullable', 'integer', 'min:1'],
             'active' => ['nullable', 'boolean'],
         ]);

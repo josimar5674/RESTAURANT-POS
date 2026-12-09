@@ -18,6 +18,9 @@ use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\BillingReportController;
 use App\Http\Controllers\DiscountController;
+use App\Http\Controllers\DashboardController;
+
+Route::get('/', [LoginController::class, 'home'])->name('home');
 
 
 /*
@@ -93,8 +96,11 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
 
-    Route::view('/dashboard', 'dashboard')
+    Route::get('/dashboard', DashboardController::class)
         ->name('dashboard');
+
+    Route::view('/profile', 'profile.edit')
+        ->name('profile.edit');
 
 
     /*

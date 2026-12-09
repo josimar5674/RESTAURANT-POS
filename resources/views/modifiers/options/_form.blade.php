@@ -67,9 +67,9 @@
             id="{{ $isEdit ? 'edit-option-price-'.$option->id : 'new-option-price' }}"
             name="price_adjustment"
             value="{{ old('price_adjustment', $option->price_adjustment ?? 0) }}"
-            step="0.01"
+            step="0.001"
             min="0"
-            placeholder="0.00"
+            placeholder="0.000"
             data-tax-rate="{{ $modifierGroup->tax?->rate ?? 0 }}"
             oninput="updateModifierOptionPrice(this)"
             class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-8 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-slate-500 focus:ring-2 focus:ring-slate-200"
@@ -78,7 +78,7 @@
     </div>
 
     <p class="mt-1 text-xs text-slate-500">
-        Usa 0.00 si la opción no tiene costo adicional.
+        Puedes ingresar hasta 3 decimales. El precio final al cliente se muestra con 2 decimales. Usa 0.000 si no tiene costo adicional.
     </p>
 
 

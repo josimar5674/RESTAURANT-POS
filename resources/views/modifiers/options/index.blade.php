@@ -205,13 +205,13 @@
                                 @if((float) $option->price_adjustment > 0)
 
                                     <span class="font-medium text-emerald-700">
-                                        + L {{ number_format($option->price_adjustment, 2) }}
+                                        + L {{ number_format($option->price_adjustment, 3) }}
                                     </span>
 
                                 @elseif((float) $option->price_adjustment < 0)
 
                                     <span class="font-medium text-red-600">
-                                        - L {{ number_format(abs($option->price_adjustment), 2) }}
+                                        - L {{ number_format(abs($option->price_adjustment), 3) }}
                                     </span>
 
                                 @else

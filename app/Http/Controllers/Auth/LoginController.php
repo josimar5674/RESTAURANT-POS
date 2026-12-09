@@ -22,6 +22,13 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
+    public function home(): RedirectResponse
+    {
+        return auth()->check()
+            ? redirect()->route('dashboard')
+            : redirect()->route('login');
+    }
+
     /**
      * Procesar el inicio de sesión.
      */
