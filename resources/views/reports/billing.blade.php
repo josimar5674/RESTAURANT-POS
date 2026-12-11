@@ -126,6 +126,61 @@
         @endif
     </section>
 
+    @if($cashSummary)
+        <section class="space-y-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                @foreach([
+                    ['label' => 'Efectivo esperado en caja', 'value' => $cashSummary['expected_cash'], 'note' => 'Saldo inicial + ventas en efectivo + entradas − salidas'],
+                    ['label' => 'Entradas de caja', 'value' => $cashSummary['entries'], 'note' => 'Todos los métodos de pago del periodo'],
+                    ['label' => 'Salidas de caja', 'value' => $cashSummary['exits'], 'note' => 'Todos los métodos de pago del periodo'],
+                    ['label' => 'Arqueos realizados', 'value' => $cashSummary['closing_count'], 'note' => 'Arqueos X y Z del periodo', 'numeric' => true],
+                ] as $cashCard)
+                    <article class="rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 bg-white p-5 shadow-sm">
+                        <p class="text-sm text-slate-500">{{ $cashCard['label'] }}</p>
+                        <p class="mt-2 text-2xl font-extrabold text-slate-800">{{ ($cashCard['numeric'] ?? false) ? number_format((int) $cashCard['value']) : 'L '.number_format((float) $cashCard['value'], 2) }}</p>
+                        <p class="mt-2 text-xs text-slate-400">{{ $cashCard['note'] }}</p>
+                    </article>
+                @endforeach
+                @if($cashSummary['last_closing'])
+                    <article class="rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 bg-white p-5 shadow-sm">
+                        <p class="text-sm text-slate-500">Último arqueo</p>
+                        <p class="mt-2 text-2xl font-extrabold text-slate-800">{{ $cashSummary['last_closing']['type'] }} · #{{ $cashSummary['last_closing']['number'] }}</p>
+                        <p class="mt-2 text-xs text-slate-400">Diferencia neta: L {{ number_format($cashSummary['last_closing']['total_difference'], 2) }}</p>
+                    </article>
+                @endif
+            </div>
+
+            <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-100 px-5 py-4">
+                    <h2 class="font-bold text-slate-800">Arqueos de caja</h2>
+                    <p class="mt-1 text-sm text-slate-500">Cierres X y Z registrados en el periodo seleccionado.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50"><tr>
+                            @foreach(['Número', 'Tipo', 'Fecha', 'Efectivo contado', 'Diferencia neta'] as $heading)
+                                <th class="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500">{{ $heading }}</th>
+                            @endforeach
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @forelse($cashSummary['closings'] as $closing)
+                                <tr>
+                                    <td class="px-4 py-3 text-sm font-semibold text-slate-800">#{{ $closing['number'] }}</td>
+                                    <td class="px-4 py-3 text-sm text-slate-700">Arqueo {{ $closing['type'] }}</td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-sm text-slate-600">{{ $closing['closed_at']?->setTimezone($report['period']['timezone'])->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td class="px-4 py-3 text-sm text-slate-700">{{ $closing['counted_cash'] === null ? '—' : 'L '.number_format($closing['counted_cash'], 2) }}</td>
+                                    <td class="px-4 py-3 text-sm font-semibold {{ abs($closing['total_difference']) < 0.005 ? 'text-emerald-700' : 'text-amber-700' }}">L {{ number_format($closing['total_difference'], 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">No hay arqueos en este periodo.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+    @endif
+
     <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 class="text-lg font-bold text-slate-800">Cobros por forma de pago</h2>

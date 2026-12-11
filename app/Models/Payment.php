@@ -15,6 +15,9 @@ class Payment extends Model
         'user_id',
         'method',
         'amount',
+        'foreign_amount',
+        'currency_code',
+        'exchange_rate',
         'reference',
         'notes',
         'paid_at',
@@ -22,6 +25,8 @@ class Payment extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'foreign_amount' => 'decimal:4',
+        'exchange_rate' => 'decimal:4',
         'paid_at' => 'datetime',
     ];
 

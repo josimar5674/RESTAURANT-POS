@@ -114,6 +114,9 @@ class InvoiceService
         $payments = $account->payments->map(fn ($payment) => [
             'method' => $paymentMethodNames[$payment->method] ?? $payment->method,
             'amount' => (float) $payment->amount,
+            'foreign_amount' => $payment->foreign_amount !== null ? (float) $payment->foreign_amount : null,
+            'currency_code' => $payment->currency_code,
+            'exchange_rate' => $payment->exchange_rate !== null ? (float) $payment->exchange_rate : null,
             'reference' => $payment->reference,
             'paid_at' => $payment->paid_at?->toIso8601String(),
         ])->values()->all();

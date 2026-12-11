@@ -65,6 +65,24 @@
 
                 </div>
 
+                <div id="edit-payment-method-rate-field" class="hidden">
+                    <label for="edit-payment-method-exchange-rate"
+                           class="block text-sm font-semibold text-slate-700 mb-2">
+                        Tasa de cambio (L por $1 USD) *
+                    </label>
+                    <input
+                        type="number"
+                        id="edit-payment-method-exchange-rate"
+                        name="exchange_rate"
+                        min="0.0001"
+                        step="0.0001"
+                        inputmode="decimal"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3
+                               focus:border-blue-500 focus:ring-2
+                               focus:ring-blue-100 outline-none">
+                    <p class="text-xs text-slate-500 mt-2">Se usa para convertir dólares recibidos a lempiras al cobrar.</p>
+                </div>
+
 
                 {{-- Código --}}
                 <div>

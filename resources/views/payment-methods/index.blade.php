@@ -119,6 +119,11 @@
                                 <div class="text-xs text-slate-400 mt-1">
                                     Orden: {{ $paymentMethod->sort_order }}
                                 </div>
+                                @if ($paymentMethod->code === 'usd')
+                                    <div class="text-xs text-blue-700 mt-1">
+                                        Tasa: {{ $paymentMethod->exchange_rate ? 'L ' . number_format((float) $paymentMethod->exchange_rate, 4) : 'Pendiente de configurar' }} por USD
+                                    </div>
+                                @endif
 
                             </td>
 
@@ -286,6 +291,7 @@ const paymentMethodsData = {{ Js::from(
                 'requires_reference' => $method->requires_reference,
                 'active' => $method->active,
                 'sort_order' => $method->sort_order,
+                'exchange_rate' => $method->exchange_rate,
             ],
         ])
         ->all()
@@ -339,6 +345,11 @@ const paymentMethodsData = {{ Js::from(
 
         document.getElementById('edit-payment-method-name').value = method.name;
         document.getElementById('edit-payment-method-code').value = method.code;
+        document.getElementById('edit-payment-method-exchange-rate').value = method.exchange_rate ?? '';
+        const rateField = document.getElementById('edit-payment-method-rate-field');
+        const rateInput = document.getElementById('edit-payment-method-exchange-rate');
+        rateField.classList.toggle('hidden', method.code !== 'usd');
+        rateInput.required = method.code === 'usd';
 
         document.getElementById('edit-payment-method-requires-reference').checked =
             Boolean(method.requires_reference);
@@ -352,6 +363,12 @@ const paymentMethodsData = {{ Js::from(
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
+
+    document.getElementById('edit-payment-method-code').addEventListener('input', function () {
+        const isUsd = this.value.trim().toLowerCase() === 'usd';
+        document.getElementById('edit-payment-method-rate-field').classList.toggle('hidden', !isUsd);
+        document.getElementById('edit-payment-method-exchange-rate').required = isUsd;
+    });
 
 
     function closeEditModal() {

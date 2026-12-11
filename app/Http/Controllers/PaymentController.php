@@ -30,6 +30,17 @@ class PaymentController extends Controller
                 'numeric',
                 'gt:0',
             ],
+            'payments.*.foreign_amount' => [
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:1000000',
+            ],
+            'payments.*.exchange_rate' => [
+                'nullable',
+                'numeric',
+                'gt:0',
+            ],
             'payments.*.reference' => [
                 'nullable',
                 'string',
@@ -107,9 +118,44 @@ class PaymentController extends Controller
 
             $cashSession = $cashRegisterService->openSession($request->user()?->id);
 
-            $newTotal = collect($data['payments'])->sum(
-                fn ($payment) => round((float) $payment['amount'], 2)
-            );
+            $normalizedPayments = collect($data['payments'])->map(function ($paymentData) use ($methods) {
+                $method = $methods->get((int) $paymentData['payment_method_id']);
+                $amount = round((float) $paymentData['amount'], 2);
+                $foreignAmount = null;
+                $currencyCode = null;
+                $exchangeRate = null;
+
+                if ($method->code === 'usd') {
+                    $foreignAmount = round((float) ($paymentData['foreign_amount'] ?? 0), 4);
+                    $exchangeRate = (float) $method->exchange_rate;
+
+                    if ($foreignAmount <= 0 || $exchangeRate <= 0) {
+                        throw ValidationException::withMessages([
+                            'payments' => 'Configura una tasa de cambio válida para el método Dólares e introduce el monto recibido en USD.',
+                        ]);
+                    }
+
+                    if (abs((float) ($paymentData['exchange_rate'] ?? 0) - $exchangeRate) >= 0.00005) {
+                        throw ValidationException::withMessages([
+                            'payments' => 'La tasa de cambio cambió. Vuelve a cargar el cobro para ver la tasa actual.',
+                        ]);
+                    }
+
+                    $amount = round($foreignAmount * $exchangeRate, 2);
+                    $currencyCode = 'USD';
+                }
+
+                return [
+                    'data' => $paymentData,
+                    'method' => $method,
+                    'amount' => $amount,
+                    'foreign_amount' => $foreignAmount,
+                    'currency_code' => $currencyCode,
+                    'exchange_rate' => $exchangeRate,
+                ];
+            });
+
+            $newTotal = $normalizedPayments->sum('amount');
 
             $remaining = round(
                 $amountDue - $existingTotal,
@@ -122,10 +168,9 @@ class PaymentController extends Controller
                 ]);
             }
 
-            foreach ($data['payments'] as $paymentData) {
-                $method = $methods->get(
-                    (int) $paymentData['payment_method_id']
-                );
+            foreach ($normalizedPayments as $normalizedPayment) {
+                $paymentData = $normalizedPayment['data'];
+                $method = $normalizedPayment['method'];
 
                 if (
                     $method->requires_reference &&
@@ -142,7 +187,10 @@ class PaymentController extends Controller
                     'order_id' => null,
                     'user_id' => $request->user()?->id,
                     'method' => $method->code,
-                    'amount' => round((float) $paymentData['amount'], 2),
+                    'amount' => $normalizedPayment['amount'],
+                    'foreign_amount' => $normalizedPayment['foreign_amount'],
+                    'currency_code' => $normalizedPayment['currency_code'],
+                    'exchange_rate' => $normalizedPayment['exchange_rate'],
                     'reference' => $paymentData['reference'] ?? null,
                     'notes' => $paymentData['notes'] ?? null,
                     'paid_at' => now(),

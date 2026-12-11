@@ -8,21 +8,35 @@ use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\RestaurantObject;
+use App\Services\CashRegisterReportService;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(CashRegisterReportService $cashReports): View
     {
-        $today = today();
+        $timezone = config('app.business_timezone', 'America/Tegucigalpa');
+        $businessNow = CarbonImmutable::now($timezone);
+        $today = $businessNow->startOfDay();
+        $cashDate = $businessNow->hour < 3 ? $today->subDay() : $today;
+        $todayStartUtc = $today->setTimezone('UTC');
+        $tomorrowStartUtc = $today->addDay()->setTimezone('UTC');
         $activeOrderStatuses = ['open', 'sent', 'received'];
         $canViewReports = request()->user()?->can('reports.view') ?? false;
         $canViewProducts = request()->user()?->can('products.view') ?? false;
         $canViewClients = request()->user()?->can('clients.view') ?? false;
+        $canViewCash = request()->user()?->can('pos.cash.view') ?? false;
 
         $salesToday = $canViewReports
-            ? CheckoutAccount::query()->where('status', 'paid')->whereDate('paid_at', $today)->sum('total')
+            ? CheckoutAccount::query()->where('status', 'paid')->where('paid_at', '>=', $todayStartUtc)->where('paid_at', '<', $tomorrowStartUtc)->sum('total')
             : 0;
+        $tipsToday = $canViewReports
+            ? CheckoutAccount::query()->where('status', 'paid')->where('paid_at', '>=', $todayStartUtc)->where('paid_at', '<', $tomorrowStartUtc)->sum('tip_amount')
+            : 0;
+        $cashSummary = $canViewCash
+            ? $cashReports->summarize($cashDate, $cashDate)
+            : null;
 
         $activeOrders = Order::query()
             ->whereIn('status', $activeOrderStatuses)
@@ -67,6 +81,9 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'salesToday',
+            'tipsToday',
+            'cashSummary',
+            'canViewCash',
             'activeOrders',
             'occupiedTables',
             'openAccounts',

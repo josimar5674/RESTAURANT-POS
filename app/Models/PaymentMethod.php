@@ -11,6 +11,7 @@ class PaymentMethod extends Model
         'uuid',
         'name',
         'code',
+        'exchange_rate',
         'requires_reference',
         'active',
         'sort_order',
@@ -20,6 +21,7 @@ class PaymentMethod extends Model
         'requires_reference' => 'boolean',
         'active' => 'boolean',
         'sort_order' => 'integer',
+        'exchange_rate' => 'decimal:4',
     ];
 
     protected static function booted(): void

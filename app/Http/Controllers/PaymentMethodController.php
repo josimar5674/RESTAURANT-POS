@@ -61,6 +61,13 @@ class PaymentMethodController extends Controller
                 'integer',
                 'min:0',
             ],
+            'exchange_rate' => [
+                'required_if:code,usd',
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:100000',
+            ],
         ]);
 
         $name = trim($validated['name']);
@@ -90,6 +97,7 @@ class PaymentMethodController extends Controller
             'requires_reference' => $request->boolean('requires_reference'),
             'active' => $request->boolean('active', true),
             'sort_order' => $validated['sort_order'] ?? 0,
+            'exchange_rate' => $code === 'usd' ? ($validated['exchange_rate'] ?? null) : null,
         ]);
 
         return redirect()
@@ -147,6 +155,13 @@ class PaymentMethodController extends Controller
                 'integer',
                 'min:0',
             ],
+            'exchange_rate' => [
+                'required_if:code,usd',
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:100000',
+            ],
         ]);
 
         $paymentMethod->update([
@@ -155,6 +170,9 @@ class PaymentMethodController extends Controller
             'requires_reference' => $request->boolean('requires_reference'),
             'active' => $request->boolean('active'),
             'sort_order' => $validated['sort_order'] ?? 0,
+            'exchange_rate' => $validated['code'] === 'usd'
+                ? ($validated['exchange_rate'] ?? null)
+                : null,
         ]);
 
         return redirect()
@@ -211,6 +229,7 @@ class PaymentMethodController extends Controller
             'name',
             'code',
             'requires_reference',
+            'exchange_rate',
         ]);
 
     return response()->json([

@@ -16,12 +16,39 @@
         </div>
     </section>
 
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6">
         @can('reports.view')
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Ventas de hoy</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 font-semibold text-emerald-700">L</span></div>
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">L {{ number_format((float) $salesToday, 2) }}</p>
             <p class="mt-1 text-xs text-slate-500">Facturas pagadas hoy</p>
+        </article>
+        @endcan
+        @can('reports.view')
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Propinas de hoy</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-700">＋</span></div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">L {{ number_format((float) $tipsToday, 2) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Registradas en cuentas pagadas</p>
+        </article>
+        @endcan
+        @can('pos.cash.view')
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Efectivo esperado</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">L</span></div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">L {{ number_format((float) $cashSummary['expected_cash'], 2) }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $cashSummary['cash_method_name'] ?? 'Efectivo' }} · jornada actual</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Entradas de caja</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">↘</span></div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">L {{ number_format((float) $cashSummary['entries'], 2) }}</p><p class="mt-1 text-xs text-slate-500">Movimientos de hoy</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Salidas de caja</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-700">↗</span></div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">L {{ number_format((float) $cashSummary['exits'], 2) }}</p><p class="mt-1 text-xs text-slate-500">Movimientos de hoy</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between"><p class="text-sm font-medium text-slate-500">Arqueos de hoy</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">▤</span></div>
+            <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{{ $cashSummary['closing_count'] }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ $cashSummary['last_closing'] ? 'Último: arqueo '.$cashSummary['last_closing']['type'].' · diferencia L '.number_format($cashSummary['last_closing']['total_difference'], 2) : 'Aún no hay arqueos' }}</p>
         </article>
         @endcan
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -37,6 +64,38 @@
             <p class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">{{ $openAccounts }}</p><p class="mt-1 text-xs text-slate-500">Cuentas que siguen abiertas</p>
         </article>
     </section>
+
+    @can('pos.cash.view')
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-5 py-4"><h3 class="font-semibold text-slate-900">Movimientos de caja</h3><p class="mt-1 text-sm text-slate-500">Entradas y salidas registradas durante la jornada actual.</p></div>
+            @if($cashSummary['recent_movements']->isEmpty())
+                <p class="px-5 py-8 text-center text-sm text-slate-400">No hay entradas ni salidas registradas hoy.</p>
+            @else
+                <div class="divide-y divide-slate-100">
+                    @foreach($cashSummary['recent_movements'] as $movement)
+                        <div class="flex items-center justify-between gap-4 px-5 py-3">
+                            <div class="min-w-0"><p class="truncate text-sm font-semibold text-slate-800">{{ $movement['type'] === 'entry' ? 'Entrada' : 'Salida' }} · {{ $movement['method'] }}</p><p class="truncate text-xs text-slate-500">{{ $movement['description'] }} · {{ $movement['user'] }} · {{ $movement['created_at']?->setTimezone(config('app.business_timezone', 'America/Tegucigalpa'))->format('H:i') }}</p></div>
+                            <span class="shrink-0 text-sm font-bold {{ $movement['type'] === 'entry' ? 'text-emerald-700' : 'text-rose-700' }}">{{ $movement['type'] === 'entry' ? '+' : '−' }} L {{ number_format($movement['amount'], 2) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </article>
+        <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-100 px-5 py-4"><h3 class="font-semibold text-slate-900">Arqueos de caja</h3><p class="mt-1 text-sm text-slate-500">Diferencia neta por cierre de turno o día durante la jornada actual.</p></div>
+            @if($cashSummary['closings']->isEmpty())
+                <p class="px-5 py-8 text-center text-sm text-slate-400">Aún no se han realizado arqueos en esta jornada.</p>
+            @else
+                <div class="divide-y divide-slate-100">
+                    @foreach($cashSummary['closings']->take(6) as $closing)
+                        <div class="flex items-center justify-between gap-4 px-5 py-3"><div><p class="text-sm font-semibold text-slate-800">Arqueo {{ $closing['type'] }} · #{{ $closing['number'] }}</p><p class="text-xs text-slate-500">{{ $closing['closed_at']?->setTimezone(config('app.business_timezone', 'America/Tegucigalpa'))->format('H:i') }} · Efectivo contado: {{ $closing['counted_cash'] === null ? '—' : 'L '.number_format($closing['counted_cash'], 2) }}</p></div><span class="text-sm font-bold {{ abs($closing['total_difference']) < 0.005 ? 'text-emerald-700' : 'text-amber-700' }}">L {{ number_format($closing['total_difference'], 2) }}</span></div>
+                    @endforeach
+                </div>
+            @endif
+        </article>
+    </section>
+    @endcan
 
     <section class="grid grid-cols-1 gap-6 xl:grid-cols-3">
         @can('reports.view')

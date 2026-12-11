@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\BillingReportExcelExporter;
 use App\Services\BillingReportService;
+use App\Services\CashRegisterReportService;
 use App\Models\Invoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -18,11 +19,13 @@ class BillingReportController extends Controller
         return view('reports.invoice-details', compact('invoice'));
     }
 
-    public function index(Request $request, BillingReportService $reports)
+    public function index(Request $request, BillingReportService $reports, CashRegisterReportService $cashReports)
     {
         [$from, $to] = $this->dateRange($request);
         $invoices = $reports->invoicesForPeriod($from, $to);
         $report = $reports->summarize($invoices, $from, $to);
+        $canViewCash = $request->user()?->can('pos.cash.view') ?? false;
+        $cashSummary = $canViewCash ? $cashReports->summarize($from, $to) : null;
 
         $page = max(1, LengthAwarePaginator::resolveCurrentPage());
         $pageSize = 25;
@@ -42,6 +45,7 @@ class BillingReportController extends Controller
             'invoicePage' => $invoicePage,
             'dateFrom' => $from->toDateString(),
             'dateTo' => $to->toDateString(),
+            'cashSummary' => $cashSummary,
         ]);
     }
 
