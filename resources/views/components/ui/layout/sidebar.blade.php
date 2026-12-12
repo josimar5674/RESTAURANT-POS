@@ -30,6 +30,14 @@
                         <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/><path stroke-linecap="round" d="M16 6h3v3"/></svg>
                         <span>Facturación</span>
                     </a>
+                    <a href="{{ route('transactions.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('transactions.*') ? $activeClass : $idleClass }}">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M7 8h10M7 12h4m-4 4h10"/><circle cx="16.5" cy="12.5" r="1.5"/></svg>
+                        <span>Ventas y transacciones</span>
+                    </a>
+                    <a href="{{ route('services.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition {{ request()->routeIs('services.*') ? $activeClass : $idleClass }}">
+                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h4l3-8 4 14 2-6h3"/><path stroke-linecap="round" d="M3 3h18v18H3z"/></svg>
+                        <span>Servicios API</span>
+                    </a>
                 @endcan
             </div>
         </div>

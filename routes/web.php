@@ -17,6 +17,8 @@ use App\Http\Controllers\TrustedDeviceController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\BillingReportController;
+use App\Http\Controllers\TransactionHistoryController;
+use App\Http\Controllers\ServiceMonitorController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\DashboardController;
 
@@ -47,6 +49,22 @@ Route::middleware('guest')->group(function () {
 */
 
 Route::middleware('auth')->group(function () {
+
+    Route::get('/transactions', [TransactionHistoryController::class, 'index'])
+        ->name('transactions.index')
+        ->middleware('permission:reports.view');
+
+    Route::get('/transactions/{checkoutAccount}', [TransactionHistoryController::class, 'show'])
+        ->name('transactions.show')
+        ->middleware('permission:reports.view');
+
+    Route::get('/services', [ServiceMonitorController::class, 'index'])
+        ->name('services.index')
+        ->middleware('permission:reports.view');
+
+    Route::get('/services/{serviceTransaction}', [ServiceMonitorController::class, 'show'])
+        ->name('services.show')
+        ->middleware('permission:reports.view');
 
     Route::get('/reports/billing', [BillingReportController::class, 'index'])
         ->name('reports.billing')
