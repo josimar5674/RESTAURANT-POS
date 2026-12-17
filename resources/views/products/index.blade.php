@@ -382,9 +382,9 @@
         ></div>
 
 
-        <div class="relative flex min-h-full items-start justify-center p-4 pt-10">
+        <div class="product-modal-frame">
 
-            <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div class="product-modal-panel">
 
                 <div class="flex items-center justify-between border-b border-slate-200 px-6 py-5">
 
@@ -411,7 +411,7 @@
                 </div>
 
 
-                <div class="px-6 py-5">
+                <div class="product-modal-body">
 
                     @include(
                         'products._form',
@@ -446,9 +446,9 @@
 
 
     {{-- Contenedor --}}
-    <div class="relative flex min-h-full items-start justify-center p-4 pt-16">
+    <div class="product-modal-frame">
 
-       <div class="w-full max-w-6xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+       <div class="product-modal-panel">
 
             {{-- Header --}}
             <div class="flex items-center justify-between border-b border-slate-200 px-6 py-5">
@@ -477,7 +477,7 @@
 
 
             {{-- Formulario --}}
-            <div class="px-6 py-5">
+            <div class="product-modal-body">
 
      @include('products._form', [
     'product' => null,

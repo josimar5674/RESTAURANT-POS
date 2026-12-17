@@ -15,6 +15,44 @@ use App\Services\CashRegisterService;
 
 class PaymentController extends Controller
 {
+    private function completeAccount(CheckoutAccount $account, Request $request): array
+    {
+        $paidAt = now();
+        $account->update(['status' => 'paid', 'paid_at' => $paidAt]);
+        $orderIds = $account->orders()->pluck('orders.id');
+        if ($orderIds->isNotEmpty()) {
+            OrderItem::query()->whereIn('order_id', $orderIds)
+                ->whereNotNull('sent_to_kitchen_at')->whereNull('received_at')
+                ->update(['received_at' => $paidAt, 'updated_at' => $paidAt]);
+        }
+        return app(InvoiceService::class)->issue($account->fresh(), $request->user())->payload;
+    }
+
+    public function finalize(Request $request, int $accountId)
+    {
+        return DB::transaction(function () use ($request, $accountId) {
+            $account = CheckoutAccount::query()->with('client')->lockForUpdate()->findOrFail($accountId);
+            if ($account->status === 'paid' && $account->invoice) {
+                return response()->json([
+                    'status' => 'paid', 'invoice' => $account->invoice->payload,
+                    'paid' => (float) $account->payments()->sum('amount'), 'remaining' => 0,
+                ]);
+            }
+            if ($account->status !== 'open') {
+                throw ValidationException::withMessages(['account' => 'La cuenta no está abierta.']);
+            }
+            $due = round((float) $account->subtotal - (float) $account->discount
+                + ($account->client?->tax_exempt ? 0 : (float) $account->tax)
+                + (float) $account->tip_amount, 2);
+            $paid = round((float) $account->payments()->sum('amount'), 2);
+            if ($paid <= 0 || abs($due - $paid) >= 0.005) {
+                throw ValidationException::withMessages(['account' => 'El saldo debe estar completo antes de cerrar.']);
+            }
+            $invoice = $this->completeAccount($account, $request);
+            return response()->json(['status' => 'paid', 'invoice' => $invoice, 'paid' => $paid, 'remaining' => 0]);
+        });
+    }
+
     public function store(Request $request, int $accountId, CashRegisterService $cashRegisterService)
     {
         $data = $request->validate([
@@ -22,7 +60,6 @@ class PaymentController extends Controller
             'payments.*.payment_method_id' => [
                 'required',
                 'integer',
-                'distinct',
                 'exists:payment_methods,id',
             ],
             'payments.*.amount' => [
@@ -53,6 +90,7 @@ class PaymentController extends Controller
             ],
             'tip_type' => ['sometimes', 'in:none,suggested,custom'],
             'custom_tip' => ['required_if:tip_type,custom', 'nullable', 'numeric', 'gt:0', 'max:1000000'],
+            'defer_finalization' => ['sometimes', 'boolean'],
         ]);
 
         return DB::transaction(function () use ($data, $accountId, $request, $cashRegisterService) {
@@ -205,30 +243,12 @@ class PaymentController extends Controller
             );
 
             $invoice = null;
-            if ($remaining <= 0.005) {
-                $paidAt = now();
-                $account->update([
-                    'status' => 'paid',
-                    'paid_at' => $paidAt,
-                ]);
-
-                $orderIds = $account->orders()->pluck('orders.id');
-                if ($orderIds->isNotEmpty()) {
-                    OrderItem::query()
-                        ->whereIn('order_id', $orderIds)
-                        ->whereNotNull('sent_to_kitchen_at')
-                        ->whereNull('received_at')
-                        ->update([
-                            'received_at' => $paidAt,
-                            'updated_at' => $paidAt,
-                        ]);
-                }
-
-                $invoice = app(InvoiceService::class)->issue($account->fresh(), $request->user());
+            if ($remaining <= 0.005 && !($data['defer_finalization'] ?? false)) {
+                $invoice = $this->completeAccount($account, $request);
             }
 
             return response()->json([
-                'message' => $remaining <= 0.005
+                'message' => $account->fresh()->status === 'paid'
                     ? 'Cuenta pagada correctamente.'
                     : 'Pagos registrados correctamente.',
                 'account_id' => $account->id,
@@ -237,7 +257,7 @@ class PaymentController extends Controller
                 'remaining' => max(0, $remaining),
                 'status' => $account->fresh()->status,
                 'payments' => $account->payments()->get(),
-                'invoice' => $invoice?->payload,
+                'invoice' => $invoice,
             ]);
         });
     }

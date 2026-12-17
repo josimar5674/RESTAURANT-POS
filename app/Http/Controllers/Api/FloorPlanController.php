@@ -56,6 +56,7 @@ class FloorPlanController extends Controller
         }
 
         $updatedCount = DB::transaction(function () use ($tableId, $user) {
+            \App\Models\RestaurantObject::query()->whereKey($tableId)->lockForUpdate()->firstOrFail();
             $orders = $this->activeTableOrders($tableId)
                 ->lockForUpdate()
                 ->get();

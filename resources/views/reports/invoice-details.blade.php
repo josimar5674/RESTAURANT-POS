@@ -40,6 +40,44 @@
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">Detalle de productos</h2>
+        <div class="mt-4 divide-y divide-slate-200">
+            @forelse(($payload['items'] ?? []) as $item)
+                <article class="py-3">
+                    <div class="flex justify-between gap-3 font-semibold text-slate-900">
+                        <span>
+                            {{ $item['quantity'] ?? 1 }} × {{ $item['product_name'] ?? 'Producto' }}
+                            @if(!empty($item['variant_name']) && str_replace('ú', 'u', mb_strtolower(trim($item['variant_name']))) !== 'unico')
+                                · {{ $item['variant_name'] }}
+                            @endif
+                        </span>
+                        <span>{{ $money($item['dish_amount'] ?? $item['total'] ?? 0) }}</span>
+                    </div>
+                    @foreach(($item['modifiers'] ?? []) as $modifier)
+                        @continue(abs((float) ($modifier['amount'] ?? $modifier['price_adjustment'] ?? 0)) < 0.005)
+                        <div class="mt-1 flex justify-between gap-3 text-sm text-slate-500">
+                            <span>+ {{ preg_replace('/^(\d+\s*x\s*)?[^:]+:\s*/u', '$1', $modifier['name'] ?? 'Extra') }}</span>
+                            @if(isset($modifier['amount']))
+                                <span>{{ $money($modifier['amount']) }}</span>
+                            @endif
+                        </div>
+                    @endforeach
+                    @if(($item['discount'] ?? 0) > 0)
+                        <p class="mt-1 text-sm text-amber-700">Descuento: - {{ $money($item['discount']) }}</p>
+                    @endif
+                    @if(collect($item['modifiers'] ?? [])->contains(fn ($m) => abs((float) ($m['amount'] ?? $m['price_adjustment'] ?? 0)) >= 0.005) || ($item['discount'] ?? 0) > 0)
+                        <div class="mt-1 flex justify-between gap-3 text-sm font-semibold">
+                            <span>Total</span><span>{{ $money($item['total'] ?? 0) }}</span>
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <p class="py-3 text-sm text-slate-500">Sin detalle de productos guardado.</p>
+            @endforelse
+        </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-lg font-bold text-slate-900">Historial de reaperturas y cambios</h2>
         <div class="mt-5 space-y-4">
             @forelse($invoice->revisions as $revision)

@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\AuthController;
 
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\FloorPlanController;
+use App\Http\Controllers\Api\TableOperationsController;
+use App\Http\Controllers\Api\SplitPreAccountController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Api\ProductCatalogController;
 use App\Http\Controllers\PaymentMethodController;
@@ -55,6 +57,10 @@ Route::middleware([
     'auth:sanctum',
     'permission:pos.checkout.view|pos.checkout.close|pos.checkout.pay',
 ])->get('/tables/{tableId}/pre-account', [PreAccountController::class, 'show']);
+Route::middleware(['auth:sanctum', 'permission:pos.pre_account.split|pos.checkout.view|pos.checkout.pay'])
+    ->get('/tables/{tableId}/split-pre-accounts', [SplitPreAccountController::class, 'show']);
+Route::middleware(['auth:sanctum', 'permission:pos.pre_account.split'])
+    ->post('/tables/{tableId}/split-pre-accounts', [SplitPreAccountController::class, 'store']);
 Route::middleware(['auth:sanctum', 'permission:pos.orders.view'])->group(function () {
     Route::get('/floor-plan', [FloorPlanController::class, 'index']);
     Route::get('/orders/table/{tableId}', [OrderController::class, 'showForTable']);
@@ -73,6 +79,13 @@ Route::middleware(['auth:sanctum', 'permission:pos.orders.view|pos.checkout.reop
 Route::middleware(['auth:sanctum', 'permission:pos.tables.reassign_waiter'])->group(function () {
     Route::get('/tables/assignable-waiters', [FloorPlanController::class, 'assignableWaiters']);
     Route::patch('/tables/{tableId}/waiter', [FloorPlanController::class, 'reassignWaiter']);
+});
+
+Route::middleware(['auth:sanctum', 'permission:pos.tables.release'])->patch('/tables/{tableId}/release', [TableOperationsController::class, 'release']);
+Route::middleware(['auth:sanctum', 'permission:pos.tables.claim'])->patch('/tables/{tableId}/claim', [TableOperationsController::class, 'claim']);
+Route::middleware(['auth:sanctum', 'permission:pos.tables.transfer'])->group(function () {
+    Route::get('/tables/{tableId}/transfer-items', [TableOperationsController::class, 'items']);
+    Route::post('/tables/{tableId}/transfer', [TableOperationsController::class, 'transfer']);
 });
 
 Route::middleware(['auth:sanctum', 'permission:pos.orders.create'])->group(function () {
@@ -105,7 +118,7 @@ Route::middleware(['auth:sanctum', 'permission:pos.orders.send'])->post(
 );
 Route::middleware([
     'auth:sanctum',
-    'permission:pos.checkout.view|pos.checkout.close|pos.checkout.pay',
+    'permission:pos.checkout.view|pos.checkout.close|pos.checkout.pay|pos.pre_account.split',
 ])->get(
     '/tables/{tableId}/checkout',
     [OrderController::class, 'checkout']
@@ -132,7 +145,7 @@ Route::middleware([
     '/tables/{tableId}/checkout/open-account',
     [OrderController::class, 'getOpenCheckoutAccount']
 );
-Route::middleware(['auth:sanctum', 'permission:pos.checkout.close'])->post(
+Route::middleware(['auth:sanctum', 'permission:pos.pre_account.split'])->post(
     '/tables/{tableId}/checkout/split-account',
     [OrderController::class, 'createAccountFromSelectedItems']
 );
@@ -162,6 +175,10 @@ Route::middleware([
 Route::middleware(['auth:sanctum', 'permission:pos.checkout.pay'])->post(
     '/checkout-accounts/{accountId}/payments',
     [PaymentController::class, 'store']
+);
+Route::middleware(['auth:sanctum', 'permission:pos.checkout.pay'])->post(
+    '/checkout-accounts/{accountId}/finalize',
+    [PaymentController::class, 'finalize']
 );
 
 Route::middleware(['auth:sanctum', 'permission:pos.checkout.reopen_account'])->post(

@@ -22,6 +22,13 @@ use App\Http\Controllers\ServiceMonitorController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\DashboardController;
 
+Route::get('/pwa-icon/{size}.png', function (int $size) {
+    abort_unless(in_array($size, [192, 512], true), 404);
+    return response(base64_decode(file_get_contents(resource_path("pwa/icon-{$size}.b64")), true))
+        ->header('Content-Type', 'image/png')
+        ->header('Cache-Control', 'public, max-age=86400');
+})->whereNumber('size');
+
 Route::get('/', [LoginController::class, 'home'])->name('home');
 
 

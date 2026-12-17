@@ -11,7 +11,7 @@
         : route('products.store') }}"
     method="POST"
     data-product-form
-    class="max-h-[calc(90vh-90px)] overflow-y-auto">
+    class="product-form">
     @csrf
 
     @if(isset($product))
@@ -726,6 +726,7 @@
 
 </div>
 
+</div>
     {{-- Botones --}}
     <div class="mt-5 flex justify-end gap-3 border-t border-slate-200 pt-4">
 
@@ -748,8 +749,5 @@
         </button>
 
     </div>
-
-
-</div>
 </form>
 

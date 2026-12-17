@@ -40,11 +40,17 @@ public function getPreAccountCheckout(int $tableId): array
     return $this->formatCheckout($tableId, $orders);
 }
 
-private function formatCheckout(int $tableId, Collection $orders): array
+public function formatCheckout(int $tableId, Collection $orders): array
 {
+    $itemIds = $orders->flatMap(fn (Order $order) => $order->items->pluck('id'));
+    $allocatedDiscounts = \App\Models\CheckoutAccountDiscountItem::query()
+        ->whereIn('order_item_id', $itemIds)
+        ->get(['order_item_id', 'discount_amount'])
+        ->groupBy('order_item_id')
+        ->map(fn ($rows) => $rows->sum('discount_amount'));
 
-    $items = $orders->flatMap(function (Order $order) {
-        return $order->items->map(function ($item) use ($order) {
+    $items = $orders->flatMap(function (Order $order) use ($allocatedDiscounts) {
+        return $order->items->map(function ($item) use ($order, $allocatedDiscounts) {
             return [
                 'id' => $item->id,
                 'order_id' => $order->id,
@@ -52,8 +58,11 @@ private function formatCheckout(int $tableId, Collection $orders): array
                 'variant_name' => $item->variant_name,
                 'quantity' => (float) $item->quantity,
                 'unit_price' => (float) $item->unit_price,
+                'tax_rate' => (float) $item->tax_rate,
+                'dish_amount' => round((float) $item->unit_price * (float) $item->quantity * (1 + (float) $item->tax_rate / 100), 2),
                 'subtotal' => (float) $item->subtotal,
                 'discount' => (float) $item->discount,
+                'line_discount' => round((float) $item->discount + (float) ($allocatedDiscounts[$item->id] ?? 0), 2),
                 'tax_amount' => (float) $item->tax_amount,
                 'total' => (float) $item->total,
                 'modifiers' => $item->modifiers,
@@ -334,7 +343,7 @@ public function createAccountFromSelectedItems(
             $splitOrder = Order::create([
                 'table_id' => $sourceOrder->table_id,
                 'user_id' => $sourceOrder->user_id,
-                'status' => 'received',
+                'status' => $sourceOrder->status,
                 'subtotal' => 0,
                 'discount' => $selectedOrderDiscount,
                 'tax' => 0,
@@ -346,6 +355,10 @@ public function createAccountFromSelectedItems(
                 $originalQuantity = (float) $item->quantity;
                 $selectedQuantity = (float) $requestedQuantities->get($item->id);
                 $remainingQuantity = round($originalQuantity - $selectedQuantity, 2);
+                if ($remainingQuantity <= 0.001) {
+                    $item->update(['order_id' => $splitOrder->id]);
+                    continue;
+                }
 
                 $selectedSubtotal = $this->proportionalAmount(
                     (float) $item->subtotal,

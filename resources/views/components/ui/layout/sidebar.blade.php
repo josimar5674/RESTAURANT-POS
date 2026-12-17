@@ -4,7 +4,7 @@
     $currentUser = auth()->user();
 @endphp
 
-<aside class="fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-white/5 bg-[#111827] text-slate-100 shadow-2xl">
+<aside class="portal-sidebar fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-white/5 bg-[#111827] text-slate-100 shadow-2xl">
     <div class="px-5 pb-5 pt-6">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-2xl px-2 py-2">
             <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-600 text-xl font-black text-slate-950 shadow-lg shadow-amber-900/20">3P</span>

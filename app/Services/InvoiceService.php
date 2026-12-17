@@ -71,15 +71,22 @@ class InvoiceService
                     'variant_name' => $item->variant_name,
                     'quantity' => (float) $item->quantity,
                     'unit_price' => (float) $item->unit_price,
+                    'dish_amount' => round((float) $item->unit_price * (float) $item->quantity * (1 + ($isExempt ? 0 : $rate) / 100), 2),
                     'subtotal' => (float) $item->subtotal,
                     'discount' => $lineDiscount,
                     'tax_rate' => $rate,
                     'tax_amount' => $isExempt ? 0 : (float) $item->tax_amount,
                     'total' => round((float) $item->subtotal - $lineDiscount + (float) $item->tax_amount - ($isExempt ? (float) $item->tax_amount : 0), 2),
-                    'notes' => $item->notes,
                     'modifiers' => $item->modifiers->map(fn ($modifier) => [
-                        'name' => $modifier->modifier_name,
+                        'name' => (float) $modifier->quantity > 1
+                            ? ((int) $modifier->quantity) . ' x ' . $modifier->modifier_name
+                            : $modifier->modifier_name,
+                        'quantity' => (float) $modifier->quantity,
                         'price_adjustment' => (float) $modifier->price_adjustment,
+                        'amount' => round(
+                            ((float) $modifier->price_adjustment + ($isExempt ? 0 : (float) $modifier->tax_amount))
+                            * (float) $modifier->quantity * (float) $item->quantity, 2
+                        ),
                     ])->values()->all(),
                 ];
             }

@@ -29,6 +29,12 @@ class OrderService
                 ->lockForUpdate()
                 ->first();
 
+            if ($assignedOrder && $assignedOrder->user_id === null) {
+                throw ValidationException::withMessages([
+                    'table' => 'Toma la mesa antes de crear una orden.',
+                ]);
+            }
+
             if (
                 $assignedOrder?->user_id !== null &&
                 (int) $assignedOrder->user_id !== (int) $userId

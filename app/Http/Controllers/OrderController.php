@@ -141,15 +141,24 @@ public function addItem(
         ],
     ]);
 
-    $order = \App\Models\Order::findOrFail($orderId);
-
-    $item = $orderItemService->addItem(
-        order: $order,
-        variantId: (int) $data['variant_id'],
-        quantity: (float) $data['quantity'],
-        modifierOptionIds: $data['modifiers'] ?? [],
-        notes: $data['notes'] ?? null,
-    );
+    $item = DB::transaction(function () use ($request, $orderId, $data, $orderItemService) {
+        $tableId = Order::findOrFail($orderId)->table_id;
+        \App\Models\RestaurantObject::whereKey($tableId)->lockForUpdate()->firstOrFail();
+        $order = Order::whereKey($orderId)->lockForUpdate()->firstOrFail();
+        if ((int) $order->table_id !== (int) $tableId || $order->user_id === null ||
+            (int) $order->user_id !== (int) $request->user()->id) {
+            throw ValidationException::withMessages([
+                'order' => 'La mesa no está asignada a tu usuario. Actualiza el plano.',
+            ]);
+        }
+        return $orderItemService->addItem(
+            order: $order,
+            variantId: (int) $data['variant_id'],
+            quantity: (float) $data['quantity'],
+            modifierOptionIds: $data['modifiers'] ?? [],
+            notes: $data['notes'] ?? null,
+        );
+    });
 
     return response()->json([
         'message' => 'Producto agregado correctamente.',

@@ -71,6 +71,25 @@ class OrderItemService
                 ->map(fn ($id) => (int) $id)
                 ->unique()
                 ->values();
+            $optionCounts = collect($modifierOptionIds)->countBy();
+            $allowedIds = $product->modifierGroups->flatMap(fn ($group) =>
+                $group->options->where('active', true)->pluck('id')
+            );
+            if ($selectedOptions->diff($allowedIds)->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'modifiers' => 'Hay modificadores que no pertenecen a este producto.',
+                ]);
+            }
+            foreach ($selectedOptions as $optionId) {
+                $option = $product->modifierGroups->flatMap(fn ($group) => $group->options)
+                    ->firstWhere('id', $optionId);
+                $count = (int) $optionCounts->get($optionId, 0);
+                if ($count > 99 || ($count > 1 && (float) $option->price_adjustment <= 0)) {
+                    throw ValidationException::withMessages([
+                        'modifiers' => 'Solo los extras con costo permiten varias porciones (máximo 99).',
+                    ]);
+                }
+            }
 
             foreach ($product->modifierGroups as $group) {
 
@@ -217,13 +236,13 @@ class OrderItemService
                         /*
                          * Cantidad del modificador
                          */
-                        'quantity' => 1,
+                        'quantity' => (int) $optionCounts->get($optionId, 1),
 
                         /*
                          * Precio FINAL del modificador
                          * incluyendo impuesto
                          */
-                        'total' => $finalPrice,
+                        'total' => $finalPrice * (int) $optionCounts->get($optionId, 1),
                     ]);
                 }
             }
