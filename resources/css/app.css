@@ -249,4 +249,33 @@ select:focus {
 
 .product-modal-body .product-form > :first-of-type {
     overflow: visible;
+    padding: 1.5rem clamp(1rem, 3vw, 2.5rem);
+}
+
+.product-modal-frame {
+    padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.product-modal-panel {
+    border-radius: 1.5rem;
+    border: 1px solid #e2e8f0;
+}
+
+.product-modal-panel > :first-child {
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+.product-modal-body .product-form > :last-child {
+    margin-inline: 0;
+    padding: 1rem clamp(1rem, 3vw, 2.5rem);
+}
+
+@media (max-width: 1100px), (pointer: coarse) {
+    .product-modal-body .product-form > :first-of-type {
+        padding-inline: clamp(1rem, 3vw, 2rem);
+    }
+
+    .product-modal-body .product-form > :last-child {
+        padding-inline: clamp(1rem, 3vw, 2rem);
+    }
 }
