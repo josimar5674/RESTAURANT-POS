@@ -180,7 +180,17 @@ select:focus {
 
     .product-modal-panel {
         max-height: none;
-        overflow: visible;
+        overflow: hidden;
+        border-radius: 1.5rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .product-modal-frame {
+        padding: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    .product-modal-panel > :first-child {
+        padding-inline: clamp(1rem, 3vw, 2rem);
     }
 
     .product-modal-body,
@@ -190,10 +200,53 @@ select:focus {
 
     .product-modal-body .product-form > :first-of-type {
         overflow: visible;
+        padding-inline: clamp(1rem, 3vw, 2rem);
+        padding-block: 1.5rem;
     }
 
     .product-modal-body .product-form > :last-child {
         margin-inline: 0;
-        padding-inline: 0;
+        padding: 1rem clamp(1rem, 3vw, 2rem) max(1rem, env(safe-area-inset-bottom));
     }
+}
+
+/* Desktop dialogs must also remain reachable when their content exceeds
+   the viewport. Scroll the overlay instead of nested flex containers. */
+.fixed.inset-0.z-50 {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    align-items: flex-start;
+}
+
+.fixed.inset-0.z-50 > .absolute.inset-0 {
+    position: fixed;
+}
+
+.fixed.inset-0.z-50 > .relative {
+    flex-shrink: 0;
+    margin-block: auto;
+}
+
+#taxModal > div {
+    flex-shrink: 0;
+    margin-block: auto;
+}
+
+.product-modal-frame {
+    height: auto;
+    min-height: 100%;
+}
+
+.product-modal-panel {
+    max-height: none;
+    overflow: hidden;
+}
+
+.product-modal-body,
+.product-modal-body .product-form {
+    display: block;
+}
+
+.product-modal-body .product-form > :first-of-type {
+    overflow: visible;
 }
