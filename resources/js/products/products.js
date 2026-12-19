@@ -211,48 +211,54 @@ function addProductVariant(container) {
     }
 }
 
-function openEditProductModal(id) {
-    const modal = document.getElementById('editProductModal' + id);
+let productEditRequest = null;
+let productEditTrigger = null;
 
-    if (!modal) {
-        return;
+async function openEditProductModal(button) {
+    const host = document.getElementById('productEditModalHost');
+    if (!host || !button.dataset.editUrl) return;
+
+    productEditRequest?.abort();
+    const controller = new AbortController();
+    productEditRequest = controller;
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = 'Cargando…';
+
+    try {
+        const response = await fetch(button.dataset.editUrl, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+            credentials: 'same-origin',
+            signal: controller.signal,
+        });
+        if (!response.ok || response.headers.get('X-Product-Modal') !== '1') {
+            throw new Error('No se pudo cargar el producto. Revisa tu sesión e inténtalo de nuevo.');
+        }
+        const html = await response.text();
+        if (controller.signal.aborted) return;
+        host.innerHTML = html;
+        productEditTrigger = button;
+        const form = host.querySelector('form[data-product-form]');
+        if (form) initializeProductPriceCalculation(form);
+        document.body.classList.add('overflow-hidden');
+        host.querySelector('button')?.focus();
+    } catch (error) {
+        if (error.name !== 'AbortError') window.alert(error.message || 'No se pudo cargar el producto.');
+    } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+        if (productEditRequest === controller) productEditRequest = null;
     }
-
-    const form = modal.querySelector('form');
-
-    if (form) {
-        // Guardamos el estado original completo del formulario
-        form.dataset.originalHtml = form.innerHTML;
-    }
-
-    modal.classList.remove('hidden');
-    modal.setAttribute('aria-hidden', 'false');
-
-    document.body.classList.add('overflow-hidden');
 }
 
 
 function closeEditProductModal(id) {
-    const modal = document.getElementById('editProductModal' + id);
-
-    if (!modal) {
-        return;
-    }
-
-    const form = modal.querySelector('form');
-
-    if (form && form.dataset.originalHtml) {
-        // Restauramos exactamente como estaba al abrir
-        form.innerHTML = form.dataset.originalHtml;
-
-        // Volvemos a inicializar el cálculo de precios
-        initializeProductPriceCalculation(form);
-    }
-
-    modal.classList.add('hidden');
-    modal.setAttribute('aria-hidden', 'true');
-
+    const host = document.getElementById('productEditModalHost');
+    if (!host?.querySelector('#editProductModal' + id)) return;
+    host.replaceChildren();
     document.body.classList.remove('overflow-hidden');
+    productEditTrigger?.focus();
+    productEditTrigger = null;
 }
 
 document.addEventListener('DOMContentLoaded', function () {

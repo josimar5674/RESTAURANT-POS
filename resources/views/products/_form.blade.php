@@ -732,10 +732,14 @@
 
        <button
     type="button"
+    @if(!empty($standalone))
+    onclick="window.location.href='{{ route('products.index') }}'"
+    @else
     onclick="{{ $isEdit
         ? "closeEditProductModal({$product->id})"
         : "closeProductModal()"
     }}"
+    @endif
             class="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
         >
             Cancelar

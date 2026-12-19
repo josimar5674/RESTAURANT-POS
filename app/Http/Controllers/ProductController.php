@@ -18,10 +18,6 @@ class ProductController extends Controller
        $products = Product::with([
     'category',
     'variants',
-     'modifierGroups',
-     'tax',
-    'printer',
-     'printers',
 ])
             ->orderBy('sort_order')
             ->orderBy('name')
@@ -229,7 +225,13 @@ public function store(Request $request)
     $taxes = Tax::where('active', true)->orderBy('sort_order')->orderBy('name')->get();
     $printers = Printer::where('active', true)->orderBy('name')->get();
 
-    $product->load('modifierGroups', 'printer', 'printers');
+    $product->load('variants', 'modifierGroups', 'printer', 'printers');
+
+    if (request()->ajax()) {
+        return response()->view('products._edit_modal', compact(
+            'product', 'categories', 'modifierGroups', 'taxes', 'printers',
+        ))->header('X-Product-Modal', '1');
+    }
 
     return view(
         'products.edit',

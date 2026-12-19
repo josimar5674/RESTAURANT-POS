@@ -196,6 +196,8 @@
                                                 <img
                                                     src="{{ $product->image }}"
                                                     alt="{{ $product->name }}"
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     class="h-full w-full object-cover"
                                                 >
 
@@ -297,7 +299,8 @@
                                         <button
                                             type="button"
                                             data-product-id="{{ $product->id }}"
-                                            onclick="openEditProductModal(this.dataset.productId)"
+                                            data-edit-url="{{ route('products.edit', $product) }}"
+                                            onclick="openEditProductModal(this)"
                                             class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
                                         >
                                             Editar
@@ -368,67 +371,7 @@
 
     </div>
 
-    @foreach($products as $product)
-
-                <div
-                    id="editProductModal{{ $product->id }}"
-                    class="fixed inset-0 z-50 hidden"
-                    aria-hidden="true"
-                >
-
-        <div
-            class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
-            onclick="closeEditProductModal({{ $product->id }})"
-        ></div>
-
-
-        <div class="product-modal-frame">
-
-            <div class="product-modal-panel">
-
-                <div class="flex items-center justify-between border-b border-slate-200 px-6 py-5">
-
-                    <div>
-
-                        <h2 class="text-lg font-semibold text-slate-800">
-                            Editar producto
-                        </h2>
-
-                        <p class="mt-1 text-sm text-slate-500">
-                            Modifica la información del producto.
-                        </p>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        onclick="closeEditProductModal({{ $product->id }})"
-                        class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                    >
-                        ✕
-                    </button>
-
-                </div>
-
-
-                <div class="product-modal-body">
-
-                    @include(
-                        'products._form',
-                        ['product' => $product]
-                    )
-
-                </div>
-
-            </div>
-
-        </div>
-
-         </div>
-
-    </div>
-
-@endforeach
+    <div id="productEditModalHost"></div>
 
 
     {{-- Modal nuevo producto --}}
