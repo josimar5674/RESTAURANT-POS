@@ -148,3 +148,52 @@ select:focus {
     .product-modal-panel { border-radius: .75rem; }
     .product-form > :last-child button { min-height: 44px; }
 }
+
+/* Let the dialog overlay scroll as a single surface on touch screens.
+   This also keeps form actions reachable when the keyboard reduces the viewport. */
+@media (max-width: 1100px), (pointer: coarse), (max-height: 750px) {
+    .fixed.inset-0.z-50 {
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        align-items: flex-start;
+    }
+
+    .fixed.inset-0.z-50 > .absolute.inset-0 {
+        position: fixed;
+    }
+
+    .fixed.inset-0.z-50 > .relative {
+        flex-shrink: 0;
+        margin-block: auto;
+    }
+
+    #taxModal > div {
+        flex-shrink: 0;
+        margin-block: auto;
+    }
+
+    .product-modal-frame {
+        height: auto;
+        min-height: 100%;
+    }
+
+    .product-modal-panel {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .product-modal-body,
+    .product-modal-body .product-form {
+        display: block;
+    }
+
+    .product-modal-body .product-form > :first-of-type {
+        overflow: visible;
+    }
+
+    .product-modal-body .product-form > :last-child {
+        margin-inline: 0;
+        padding-inline: 0;
+    }
+}
