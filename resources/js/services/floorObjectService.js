@@ -1,6 +1,6 @@
 export async function saveObject(data) {
 
-    const response = await fetch('/api/restaurant-objects', {
+    const response = await fetch('/restaurant/editor/restaurant-objects', {
 
         method: 'POST',
 
@@ -33,7 +33,7 @@ export async function saveObject(data) {
 }
 export async function loadObjects(areaId) {
 
-    const response = await fetch(`/api/restaurant-objects?area_id=${areaId}`, {
+    const response = await fetch(`/restaurant/editor/restaurant-objects?area_id=${areaId}`, {
 
         headers: {
 
@@ -55,7 +55,7 @@ export async function loadObjects(areaId) {
 
 export async function updateObject(id, data) {
 
-    const response = await fetch(`/api/restaurant-objects/${id}`, {
+    const response = await fetch(`/restaurant/editor/restaurant-objects/${id}`, {
 
         method: 'PUT',
 
@@ -90,7 +90,7 @@ if (!response.ok) {
 
 export async function deleteObject(id) {
 
-    const response = await fetch(`/api/restaurant-objects/${id}`, {
+    const response = await fetch(`/restaurant/editor/restaurant-objects/${id}`, {
 
         method: 'DELETE',
 

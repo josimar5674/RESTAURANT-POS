@@ -1,6 +1,6 @@
 export async function loadAreas() {
 
-    const response = await fetch('/api/restaurant-areas', {
+    const response = await fetch('/restaurant/editor/restaurant-areas', {
 
         headers: {
             Accept: 'application/json'
@@ -19,7 +19,7 @@ export async function loadAreas() {
 
 export async function saveArea(data) {
 
-    const response = await fetch('/api/restaurant-areas', {
+    const response = await fetch('/restaurant/editor/restaurant-areas', {
 
         method: 'POST',
 

@@ -23,17 +23,11 @@ use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\Api\CheckoutAccountReopenController;
 
 
-Route::apiResource(
-    'restaurant-objects',
-    RestaurantObjectController::class
-);
-
-
-Route::apiResource('restaurant-areas', RestaurantAreaController::class);
-Route::post('/device/register', [DeviceController::class, 'register']);
-Route::post('/device/check', [DeviceController::class, 'check']);
+Route::post('/device/register', [DeviceController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/device/check', [DeviceController::class, 'check'])->middleware('throttle:60,1');
 Route::post('/auth/pin', [AuthController::class, 'loginWithPin']);
 Route::post('/login/pin', [AuthController::class, 'loginWithPin']);
+Route::middleware(['auth:sanctum', 'trusted-device'])->group(function () {
 Route::middleware('auth:sanctum')->post('/auth/logout', [AuthController::class, 'logout']);
 Route::middleware(['auth:sanctum', 'permission:clients.view'])->get('/clients', [ClientController::class, 'index']);
 Route::middleware(['auth:sanctum', 'permission:clients.view'])->get('/clients/{client}', [ClientController::class, 'show']);
@@ -203,4 +197,5 @@ Route::middleware(['auth:sanctum', 'permission:pos.cash.close_x'])->group(functi
 Route::middleware(['auth:sanctum', 'permission:pos.cash.close_z'])->group(function () {
     Route::get('/cash-register/closings/z/preview', [CashRegisterController::class, 'previewZ']);
     Route::post('/cash-register/closings/z', [CashRegisterController::class, 'closeZ']);
+});
 });

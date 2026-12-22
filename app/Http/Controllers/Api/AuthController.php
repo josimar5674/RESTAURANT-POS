@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\TrustedDevice;
+use App\Services\PinAttemptLimiter;
 use Illuminate\Support\Facades\Hash;
 
 
@@ -37,6 +38,8 @@ class AuthController extends Controller
         ], 403);
     }
 
+    return app(PinAttemptLimiter::class)->attempt($data['device_id'], function () use ($data, $device) {
+
     $user = \App\Models\User::where('active', true)
         ->whereNotNull('pin')
         ->get()
@@ -54,7 +57,9 @@ class AuthController extends Controller
         'last_user_logged_at' => now(),
     ]);
 
-    $token = $user->createToken('pos-app')->plainTextToken;
+    $accessToken = $user->createToken('pos-app');
+    $accessToken->accessToken->forceFill(['trusted_device_id' => $device->id])->save();
+    $token = $accessToken->plainTextToken;
 
    return response()->json([
     'success' => true,
@@ -69,5 +74,6 @@ class AuthController extends Controller
         'permissions' => $user->getAllPermissions()->pluck('name')->values(),
     ],
 ]);
+    });
 }
 }

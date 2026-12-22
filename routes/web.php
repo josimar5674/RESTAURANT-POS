@@ -181,6 +181,11 @@ Route::middleware('auth')->group(function () {
     )->name('restaurant.editor')
      ->middleware('permission:tables.edit');
 
+    Route::middleware('permission:tables.edit')->prefix('restaurant/editor')->group(function () {
+        Route::apiResource('restaurant-objects', \App\Http\Controllers\Api\RestaurantObjectController::class);
+        Route::apiResource('restaurant-areas', RestaurantAreaController::class)->only(['index', 'store']);
+    });
+
 
     /*
     |--------------------------------------------------------------------------

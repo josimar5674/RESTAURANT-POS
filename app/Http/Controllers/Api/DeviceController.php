@@ -78,7 +78,6 @@ public function check(Request $request)
 
     $device->update([
         'last_seen_at' => now(),
-        'name' => $data['name'] ?? $device->name,
     ]);
 
     return response()->json([
